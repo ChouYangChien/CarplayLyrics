@@ -13,9 +13,13 @@ struct LyricsLiveActivity: Widget {
             let state = context.state
             let alignment: HorizontalAlignment = state.centered ? .center : .leading
             VStack(alignment: alignment, spacing: 4) {
+                // Keyed by line index so each change animates upward
+                // instead of replacing the whole view at once.
                 lyricLine(state.previousLine2, size: state.fontSize * 0.55, opacity: 0.45, centered: state.centered)
                 lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: state.centered)
                 Text(state.currentLine)
+                    .id("current-\(state.lineIndex)")
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                     .font(.system(size: state.fontSize, weight: .bold))
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
@@ -24,6 +28,7 @@ struct LyricsLiveActivity: Widget {
                 lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: state.centered)
                 lyricLine(state.nextLine2, size: state.fontSize * 0.55, opacity: 0.5, centered: state.centered)
             }
+            .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
             .padding()
             // No custom tint: use the system default Live Activity colors.
         } dynamicIsland: { context in

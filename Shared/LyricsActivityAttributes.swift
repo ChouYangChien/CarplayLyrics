@@ -15,6 +15,8 @@ struct LyricsActivityAttributes: ActivityAttributes {
         /// Point size for the current line; surrounding lines scale down.
         var fontSize: Double
         var centered: Bool
+        /// Index of the current line, used to animate line changes.
+        var lineIndex: Int
     }
 
     var trackTitle: String

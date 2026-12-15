@@ -212,7 +212,8 @@ final class PlaybackViewModel: ObservableObject {
             nextLine2: nextLine2,
             isPlaying: track.isPlaying,
             fontSize: lyricFontSize,
-            centered: lyricsCentered
+            centered: lyricsCentered,
+            lineIndex: currentLineIndex ?? -1
         )
         Task { await liveActivity.show(track: track, state: state) }
     }

@@ -17,7 +17,7 @@ final class LiveActivityManager {
     func show(track: NowPlaying, state: LyricsActivityAttributes.ContentState) async {
         guard isSupported else { return }
 
-        if activity == nil || lastTrackID != track.trackID {
+        if activity == nil {
             await end()
             let attributes = LyricsActivityAttributes(
                 trackTitle: track.title,
@@ -37,8 +37,10 @@ final class LiveActivityManager {
             return
         }
 
-        // Only push an update when something visible actually changed
-        // (a new lyric line, play/pause), not on every progress tick.
+        // Keep the same activity across track changes: requesting a new
+        // activity is only allowed in the foreground, so ending and
+        // re-requesting on track change kills updates while locked.
+        // Only push an update when something visible actually changed.
         guard state != lastState else { return }
 
         lastState = state

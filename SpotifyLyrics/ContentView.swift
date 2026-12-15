@@ -53,6 +53,8 @@ struct ContentView: View {
             previewLine(viewModel.previousLine2, size: size * 0.55, opacity: 0.45)
             previewLine(viewModel.previousLine, size: size * 0.68, opacity: 0.65)
             Text(viewModel.nowPlaying == nil ? "還沒有歌曲" : viewModel.currentLine)
+                .id("current-\(viewModel.currentLineIndex ?? -1)")
+                .transition(.move(edge: .bottom).combined(with: .opacity))
                 .font(.system(size: size, weight: .bold))
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
@@ -61,6 +63,7 @@ struct ContentView: View {
             previewLine(viewModel.nextLine, size: size * 0.68, opacity: 0.8)
             previewLine(viewModel.nextLine2, size: size * 0.55, opacity: 0.5)
         }
+        .animation(.easeInOut(duration: 0.45), value: viewModel.currentLineIndex)
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 24))
