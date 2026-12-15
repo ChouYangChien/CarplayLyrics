@@ -72,6 +72,6 @@ jobs:
           TAG="ipa-${{ github.run_number }}"
           gh release create "$TAG" \
             build/SpotifyLyrics-unsigned.ipa \
-            build/SpotifyLyrics-unsigned.ipa.sha256
+            build/SpotifyLyrics-unsigned.ipa.sha256 \
           --title "SpotifyLyrics unsigned IPA (build ${{ github.run_number }})" \
             --notes "Unsigned IPA for SideStore. Keep app extensions when installing so the Live Activity widget is included."
