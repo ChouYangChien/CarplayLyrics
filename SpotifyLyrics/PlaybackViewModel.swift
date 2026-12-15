@@ -20,6 +20,9 @@ final class PlaybackViewModel: ObservableObject {
             if keepAliveEnabled { keepAlive.start() } else { keepAlive.stop() }
         }
     }
+    @Published var convertToTraditional: Bool = UserDefaults.standard.object(forKey: "convertToTraditional") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(convertToTraditional, forKey: "convertToTraditional"); tick() }
+    }
     @Published var lyricsCentered: Bool = UserDefaults.standard.object(forKey: "lyricsCentered") as? Bool ?? true {
         didSet { UserDefaults.standard.set(lyricsCentered, forKey: "lyricsCentered"); tick() }
     }
@@ -54,7 +57,7 @@ final class PlaybackViewModel: ObservableObject {
         guard let index = currentLineIndex, lines.indices.contains(index) else {
             return lines.isEmpty ? "（找不到同步歌詞）" : "♪"
         }
-        return lines[index].text.isEmpty ? "♪" : lines[index].text
+        return display(lines[index].text)
     }
 
     var nextLine: String { line(offset: 1) }
@@ -62,10 +65,14 @@ final class PlaybackViewModel: ObservableObject {
     var previousLine2: String { line(offset: -2) }
     var nextLine2: String { line(offset: 2) }
 
+    private func display(_ text: String) -> String {
+        if text.isEmpty { return "♪" }
+        return convertToTraditional ? TraditionalChinese.convert(text) : text
+    }
+
     private func line(offset: Int) -> String {
         guard let index = currentLineIndex, lines.indices.contains(index + offset) else { return "" }
-        let text = lines[index + offset].text
-        return text.isEmpty ? "♪" : text
+        return display(lines[index + offset].text)
     }
 
     /// Interpolated playback position in seconds.

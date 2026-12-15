@@ -128,6 +128,7 @@ struct ContentView: View {
             Text(String(format: "%+.1f 秒（正值＝歌詞提早出現）", viewModel.lyricOffset))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            Toggle("簡體歌詞轉繁體", isOn: $viewModel.convertToTraditional)
             Toggle("鎖定時保持歌詞更新", isOn: $viewModel.keepAliveEnabled)
             Text("開啟後 App 會在背景保持運作（無聲，不影響 Spotify 播放），即時動態才不會停住；會多耗一些電。")
                 .font(.footnote)
