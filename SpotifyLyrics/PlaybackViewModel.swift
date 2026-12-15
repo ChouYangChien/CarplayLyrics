@@ -14,6 +14,12 @@ final class PlaybackViewModel: ObservableObject {
     @Published var lyricFontSize: Double = UserDefaults.standard.object(forKey: "lyricFontSize") as? Double ?? 28 {
         didSet { UserDefaults.standard.set(lyricFontSize, forKey: "lyricFontSize"); tick() }
     }
+    @Published var keepAliveEnabled: Bool = UserDefaults.standard.object(forKey: "keepAliveEnabled") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(keepAliveEnabled, forKey: "keepAliveEnabled")
+            if keepAliveEnabled { keepAlive.start() } else { keepAlive.stop() }
+        }
+    }
     @Published var lyricsCentered: Bool = UserDefaults.standard.object(forKey: "lyricsCentered") as? Bool ?? true {
         didSet { UserDefaults.standard.set(lyricsCentered, forKey: "lyricsCentered"); tick() }
     }
@@ -21,6 +27,7 @@ final class PlaybackViewModel: ObservableObject {
     let spotify = SpotifyService()
     private let systemNowPlaying = SystemNowPlayingService()
     let remote = SpotifyRemoteService()
+    private let keepAlive = BackgroundKeepAlive()
 
     init() {
         remote.onTrack = { [weak self] track in
@@ -76,6 +83,7 @@ final class PlaybackViewModel: ObservableObject {
     // MARK: Lifecycle
 
     func start() {
+        if keepAliveEnabled { keepAlive.start() }
         guard pollTask == nil else { return }
         pollTask = Task { [weak self] in
             while !Task.isCancelled {

@@ -39,10 +39,7 @@ final class LiveActivityManager {
 
         // Only push an update when something visible actually changed
         // (a new lyric line, play/pause), not on every progress tick.
-        guard state.currentLine != lastState?.currentLine
-                || state.nextLine != lastState?.nextLine
-                || state.isPlaying != lastState?.isPlaying
-        else { return }
+        guard state != lastState else { return }
 
         lastState = state
         await activity?.update(
