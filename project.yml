@@ -23,7 +23,7 @@ targets:
     info:
       path: SpotifyLyrics/Info.plist
       properties:
-        CFBundleDisplayName: Spotify 歌詞
+        CFBundleDisplayName: SpotifyLyrics
         UILaunchStoryboardName: ""
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
