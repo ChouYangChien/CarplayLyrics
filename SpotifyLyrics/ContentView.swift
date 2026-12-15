@@ -68,7 +68,10 @@ struct ContentView: View {
 
     private var accountCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Spotify 帳號").font(.headline)
+            Text("播放偵測").font(.headline)
+            Text("免登入模式：直接讀取系統正在播放的歌曲，不需要 Spotify Premium。登入 Spotify 則改用 Spotify API（需要 Premium 帳號建立的 Client ID）。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             if viewModel.spotify.isLoggedIn {
                 Button("登出 Spotify", role: .destructive) {
                     Task { await viewModel.logout() }

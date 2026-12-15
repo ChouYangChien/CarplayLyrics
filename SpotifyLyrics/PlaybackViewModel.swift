@@ -12,6 +12,7 @@ final class PlaybackViewModel: ObservableObject {
     @Published var lyricOffset: Double = 0
 
     let spotify = SpotifyService()
+    private let systemNowPlaying = SystemNowPlayingService()
     private let lyricsService = LyricsService()
     private let liveActivity = LiveActivityManager()
 
@@ -119,12 +120,28 @@ final class PlaybackViewModel: ObservableObject {
             pollDemo()
             return
         }
-        guard spotify.isLoggedIn else { return }
-        do {
-            let track = try await spotify.currentlyPlaying()
-            await apply(track)
-        } catch {
-            statusMessage = error.localizedDescription
+        if spotify.isLoggedIn {
+            do {
+                let track = try await spotify.currentlyPlaying()
+                await apply(track)
+            } catch {
+                // e.g. 403 when the app owner has no Premium:
+                // fall back to the system Now Playing info.
+                if let track = await systemNowPlaying.currentlyPlaying() {
+                    await apply(track)
+                } else {
+                    statusMessage = error.localizedDescription
+                }
+            }
+        } else {
+            // No login / no Premium: read the system Now Playing info.
+            let track = await systemNowPlaying.currentlyPlaying()
+            if track == nil {
+                if nowPlaying != nil { await apply(nil) }
+                statusMessage = systemNowPlaying.lastDiagnostic
+            } else {
+                await apply(track)
+            }
         }
     }
 
@@ -156,7 +173,7 @@ final class PlaybackViewModel: ObservableObject {
                 currentLineIndex = nil
                 await liveActivity.end()
             }
-            statusMessage = "Spotify 目前沒有播放歌曲"
+            statusMessage = "目前沒有播放歌曲"
             return
         }
 
