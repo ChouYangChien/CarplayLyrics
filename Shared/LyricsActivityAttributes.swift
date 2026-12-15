@@ -6,11 +6,15 @@ import Foundation
 /// CarPlay Dashboard (and as a banner when the Dashboard is not visible).
 struct LyricsActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
+        var previousLine2: String
+        var previousLine: String
         var currentLine: String
         var nextLine: String
+        var nextLine2: String
         var isPlaying: Bool
-        /// 0...1
-        var progress: Double
+        /// Point size for the current line; surrounding lines scale down.
+        var fontSize: Double
+        var centered: Bool
     }
 
     var trackTitle: String

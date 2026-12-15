@@ -8,30 +8,21 @@ import WidgetKit
 struct LyricsLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LyricsActivityAttributes.self) { context in
-            // Lock Screen, StandBy, and CarPlay Dashboard
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: context.state.isPlaying ? "music.note" : "pause.fill")
-                    Text("\(context.attributes.trackTitle) — \(context.attributes.artistName)")
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                }
-                .foregroundStyle(.secondary)
-
-                Text(context.state.currentLine)
-                    .font(.title3.bold())
+            // Lock Screen, StandBy, and CarPlay Dashboard:
+            // five lyric lines, no title/artist, no progress bar.
+            let state = context.state
+            let alignment: HorizontalAlignment = state.centered ? .center : .leading
+            VStack(alignment: alignment, spacing: 4) {
+                lyricLine(state.previousLine2, size: state.fontSize * 0.55, opacity: 0.45, centered: state.centered)
+                lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: state.centered)
+                Text(state.currentLine)
+                    .font(.system(size: state.fontSize, weight: .bold))
                     .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if !context.state.nextLine.isEmpty {
-                    Text(context.state.nextLine)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-
-                ProgressView(value: context.state.progress)
-                    .tint(.green)
+                    .minimumScaleFactor(0.6)
+                    .multilineTextAlignment(state.centered ? .center : .leading)
+                    .frame(maxWidth: .infinity, alignment: state.centered ? .center : .leading)
+                lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: state.centered)
+                lyricLine(state.nextLine2, size: state.fontSize * 0.55, opacity: 0.5, centered: state.centered)
             }
             .padding()
             .activityBackgroundTint(Color.black.opacity(0.85))
@@ -79,6 +70,19 @@ struct LyricsLiveActivity: Widget {
                 Image(systemName: "music.note")
                     .foregroundStyle(.green)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func lyricLine(_ text: String, size: Double, opacity: Double, centered: Bool) -> some View {
+        if !text.isEmpty {
+            Text(text)
+                .font(.system(size: size))
+                .foregroundStyle(.white.opacity(opacity))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(centered ? .center : .leading)
+                .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
         }
     }
 }

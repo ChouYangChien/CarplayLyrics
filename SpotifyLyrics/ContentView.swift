@@ -121,6 +121,18 @@ struct ContentView: View {
             Text(String(format: "%+.1f 秒（正值＝歌詞提早出現）", viewModel.lyricOffset))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            Divider()
+            Text("即時動態外觀").font(.headline)
+            Picker("歌詞對齊", selection: $viewModel.lyricsCentered) {
+                Text("置中").tag(true)
+                Text("靠左").tag(false)
+            }
+            .pickerStyle(.segmented)
+            Text("字體大小").font(.subheadline)
+            Slider(value: $viewModel.lyricFontSize, in: 18...40, step: 1)
+            Text(String(format: "現在這句 %.0f pt，前後句依比例縮放", viewModel.lyricFontSize))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()

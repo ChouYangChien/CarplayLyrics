@@ -10,6 +10,13 @@ final class PlaybackViewModel: ObservableObject {
     /// Seconds added to the playback position before picking a lyric line.
     /// Positive values show lyrics earlier.
     @Published var lyricOffset: Double = 0
+    /// Current-line font size in the Live Activity (pt).
+    @Published var lyricFontSize: Double = UserDefaults.standard.object(forKey: "lyricFontSize") as? Double ?? 28 {
+        didSet { UserDefaults.standard.set(lyricFontSize, forKey: "lyricFontSize"); tick() }
+    }
+    @Published var lyricsCentered: Bool = UserDefaults.standard.object(forKey: "lyricsCentered") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(lyricsCentered, forKey: "lyricsCentered"); tick() }
+    }
 
     let spotify = SpotifyService()
     private let systemNowPlaying = SystemNowPlayingService()
@@ -45,9 +52,15 @@ final class PlaybackViewModel: ObservableObject {
         return lines[index].text.isEmpty ? "♪" : lines[index].text
     }
 
-    var nextLine: String {
-        guard let index = currentLineIndex, lines.indices.contains(index + 1) else { return "" }
-        return lines[index + 1].text
+    var nextLine: String { line(offset: 1) }
+    var previousLine: String { line(offset: -1) }
+    var previousLine2: String { line(offset: -2) }
+    var nextLine2: String { line(offset: 2) }
+
+    private func line(offset: Int) -> String {
+        guard let index = currentLineIndex, lines.indices.contains(index + offset) else { return "" }
+        let text = lines[index + offset].text
+        return text.isEmpty ? "♪" : text
     }
 
     /// Interpolated playback position in seconds.
@@ -222,12 +235,15 @@ final class PlaybackViewModel: ObservableObject {
             currentLineIndex = index
         }
 
-        let duration = max(Double(track.durationMs) / 1000, 1)
         let state = LyricsActivityAttributes.ContentState(
+            previousLine2: previousLine2,
+            previousLine: previousLine,
             currentLine: currentLine,
             nextLine: nextLine,
+            nextLine2: nextLine2,
             isPlaying: track.isPlaying,
-            progress: min(max(positionSeconds / duration, 0), 1)
+            fontSize: lyricFontSize,
+            centered: lyricsCentered
         )
         Task { await liveActivity.show(track: track, state: state) }
     }
