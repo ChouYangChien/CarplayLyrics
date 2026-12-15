@@ -25,8 +25,7 @@ struct LyricsLiveActivity: Widget {
                 lyricLine(state.nextLine2, size: state.fontSize * 0.55, opacity: 0.5, centered: state.centered)
             }
             .padding()
-            .activityBackgroundTint(Color.black.opacity(0.85))
-            .activitySystemActionForegroundColor(.white)
+            // No custom tint: use the system default Live Activity colors.
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -78,7 +77,7 @@ struct LyricsLiveActivity: Widget {
         if !text.isEmpty {
             Text(text)
                 .font(.system(size: size))
-                .foregroundStyle(.white.opacity(opacity))
+                .foregroundStyle(.primary.opacity(opacity))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .multilineTextAlignment(centered ? .center : .leading)

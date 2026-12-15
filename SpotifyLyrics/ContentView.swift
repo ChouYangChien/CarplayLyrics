@@ -9,97 +9,91 @@ struct ContentView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    nowPlayingCard
-                    accountCard
+                    previewCard
+                    connectCard
                     settingsCard
-                    carPlayCard
+                    Text(viewModel.statusMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
                 .padding()
             }
             .navigationTitle("Spotify 歌詞")
         }
         .onAppear {
-            clientIDInput = viewModel.spotify.clientID
+            clientIDInput = viewModel.remote.clientID
             viewModel.start()
         }
         .onOpenURL { url in
             viewModel.handleRemoteURL(url)
         }
         .onChange(of: scenePhase) { _, phase in
-            // Polling only runs while the app is in the foreground.
-            // See README: background updates need an APNs push server.
             if phase == .active {
                 viewModel.start()
             }
         }
     }
 
-    // MARK: Cards
+    // MARK: Preview — identical layout to the CarPlay Live Activity
 
-    private var nowPlayingCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let track = viewModel.nowPlaying {
-                Text(track.title)
-                    .font(.title3.bold())
-                Text(track.artist)
-                    .foregroundStyle(.secondary)
-                Divider()
-                Text(viewModel.currentLine)
-                    .font(.title2.bold())
-                    .fixedSize(horizontal: false, vertical: true)
-                if !viewModel.nextLine.isEmpty {
-                    Text(viewModel.nextLine)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                ProgressView(value: viewModel.positionSeconds,
-                             total: max(Double(track.durationMs) / 1000, 1))
-            } else {
-                Text("還沒有歌曲")
-                    .font(.title3.bold())
-                Text("在 Spotify 播放一首歌，歌詞會自動出現在這裡、鎖定畫面的即時動態，以及 CarPlay 儀表板上。")
-                    .foregroundStyle(.secondary)
-            }
-            Text(viewModel.statusMessage)
+    private var previewCard: some View {
+        VStack(spacing: 10) {
+            lyricsPreview
+            Text("預覽：與 CarPlay 即時動態相同畫面")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private var accountCard: some View {
+    private var lyricsPreview: some View {
+        let centered = viewModel.lyricsCentered
+        let size = viewModel.lyricFontSize
+        return VStack(alignment: centered ? .center : .leading, spacing: 4) {
+            previewLine(viewModel.previousLine2, size: size * 0.55, opacity: 0.45)
+            previewLine(viewModel.previousLine, size: size * 0.68, opacity: 0.65)
+            Text(viewModel.nowPlaying == nil ? "還沒有歌曲" : viewModel.currentLine)
+                .font(.system(size: size, weight: .bold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+                .multilineTextAlignment(centered ? .center : .leading)
+                .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+            previewLine(viewModel.nextLine, size: size * 0.68, opacity: 0.8)
+            previewLine(viewModel.nextLine2, size: size * 0.55, opacity: 0.5)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    @ViewBuilder
+    private func previewLine(_ text: String, size: Double, opacity: Double) -> some View {
+        if !text.isEmpty {
+            Text(text)
+                .font(.system(size: size))
+                .foregroundStyle(.primary.opacity(opacity))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(viewModel.lyricsCentered ? .center : .leading)
+                .frame(maxWidth: .infinity, alignment: viewModel.lyricsCentered ? .center : .leading)
+        }
+    }
+
+    // MARK: Connect
+
+    private var connectCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("播放偵測").font(.headline)
-            Text("免登入模式：直接讀取系統正在播放的歌曲，不需要 Spotify Premium。登入 Spotify 則改用 Spotify API（需要 Premium 帳號建立的 Client ID）。")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            if viewModel.spotify.isLoggedIn {
-                Button("登出 Spotify", role: .destructive) {
-                    Task { await viewModel.logout() }
-                }
-            } else {
-                TextField("Spotify Client ID", text: $clientIDInput)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .textFieldStyle(.roundedBorder)
-                Button("登入 Spotify") {
-                    viewModel.spotify.clientID = clientIDInput
-                    Task { await viewModel.login() }
-                }
-                .buttonStyle(.borderedProminent)
-                Text("Client ID 在 developer.spotify.com/dashboard 建立 App 後取得，Redirect URI 請填 spotifylyrics://callback。不需要 Client Secret。")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            Divider()
-            Button("連接 Spotify App（免 Premium 測試）") {
-                viewModel.spotify.clientID = clientIDInput
+            Text("連接 Spotify App").font(.headline)
+            TextField("Spotify Client ID", text: $clientIDInput)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .textFieldStyle(.roundedBorder)
+            Button("連接 Spotify") {
+                viewModel.remote.clientID = clientIDInput
                 viewModel.connectRemote()
             }
             .buttonStyle(.borderedProminent)
-            Text("透過 Spotify App 本身讀取播放進度，不經過 Web API。需要先填 Client ID，並在 Spotify App 裡同意授權。")
+            Text("透過 Spotify App 本身讀取播放進度，不需要 Premium。已儲存 Client ID 時，開啟 App 會自動連接。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Divider()
@@ -114,39 +108,25 @@ struct ContentView: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
+    // MARK: Settings
+
     private var settingsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("歌詞時間校正").font(.headline)
-            Slider(value: $viewModel.lyricOffset, in: -2...2, step: 0.1)
-            Text(String(format: "%+.1f 秒（正值＝歌詞提早出現）", viewModel.lyricOffset))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            Divider()
             Text("即時動態外觀").font(.headline)
             Picker("歌詞對齊", selection: $viewModel.lyricsCentered) {
                 Text("置中").tag(true)
                 Text("靠左").tag(false)
             }
             .pickerStyle(.segmented)
-            Text("字體大小").font(.subheadline)
+            Text("字體大小 \(Int(viewModel.lyricFontSize)) pt").font(.subheadline)
             Slider(value: $viewModel.lyricFontSize, in: 18...40, step: 1)
+            Text("歌詞時間校正").font(.subheadline)
+            Slider(value: $viewModel.lyricOffset, in: -2...2, step: 0.1)
+            Text(String(format: "%+.1f 秒（正值＝歌詞提早出現）", viewModel.lyricOffset))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             Toggle("鎖定時保持歌詞更新", isOn: $viewModel.keepAliveEnabled)
             Text("開啟後 App 會在背景保持運作（無聲，不影響 Spotify 播放），即時動態才不會停住；會多耗一些電。")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            Text(String(format: "現在這句 %.0f pt，前後句依比例縮放", viewModel.lyricFontSize))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private var carPlayCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("CarPlay").font(.headline)
-            Text("需要 iOS 26 以上。歌詞即時動態開始後，接上 CarPlay 就會自動出現在儀表板（Dashboard）；若沒看到，請在 CarPlay 的「設定」確認「即時動態」已開啟。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

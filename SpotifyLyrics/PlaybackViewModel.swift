@@ -24,8 +24,6 @@ final class PlaybackViewModel: ObservableObject {
         didSet { UserDefaults.standard.set(lyricsCentered, forKey: "lyricsCentered"); tick() }
     }
 
-    let spotify = SpotifyService()
-    private let systemNowPlaying = SystemNowPlayingService()
     let remote = SpotifyRemoteService()
     private let keepAlive = BackgroundKeepAlive()
 
@@ -39,7 +37,7 @@ final class PlaybackViewModel: ObservableObject {
     }
 
     func connectRemote() {
-        remote.connect(clientID: spotify.clientID)
+        remote.connect(clientID: remote.clientID)
     }
 
     func handleRemoteURL(_ url: URL) {
@@ -82,8 +80,15 @@ final class PlaybackViewModel: ObservableObject {
 
     // MARK: Lifecycle
 
+    private var didAutoConnect = false
+
     func start() {
         if keepAliveEnabled { keepAlive.start() }
+        // Auto-connect on launch when a Client ID is already saved.
+        if !didAutoConnect, !remote.clientID.isEmpty, !remote.isConnected {
+            didAutoConnect = true
+            connectRemote()
+        }
         guard pollTask == nil else { return }
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -108,24 +113,6 @@ final class PlaybackViewModel: ObservableObject {
         clockTask = nil
     }
 
-    func login() async {
-        do {
-            try await spotify.login()
-            statusMessage = "已登入 Spotify，播放一首歌就會自動顯示歌詞"
-            isDemoMode = false
-        } catch {
-            statusMessage = error.localizedDescription
-        }
-    }
-
-    func logout() async {
-        spotify.logout()
-        nowPlaying = nil
-        lines = []
-        currentLineIndex = nil
-        await liveActivity.end()
-        statusMessage = "已登出"
-    }
 
     // MARK: Demo mode (no Spotify account needed; verifies Live Activity + CarPlay)
 
@@ -137,7 +124,7 @@ final class PlaybackViewModel: ObservableObject {
             LyricLine(startTime: 4, text: "歌詞會跟著時間一行一行往前走"),
             LyricLine(startTime: 8, text: "鎖定手機，看看即時動態"),
             LyricLine(startTime: 12, text: "接上 CarPlay，它會出現在儀表板上"),
-            LyricLine(startTime: 16, text: "登入 Spotify 後就會換成你正在聽的歌"),
+            LyricLine(startTime: 16, text: "連接 Spotify 後就會換成你正在聽的歌"),
             LyricLine(startTime: 21, text: "♪"),
         ]
         statusMessage = "示範模式播放中"
@@ -155,35 +142,9 @@ final class PlaybackViewModel: ObservableObject {
     // MARK: Polling
 
     private func pollOnce() async {
-        if isDemoMode {
-            pollDemo()
-            return
-        }
-        if remote.isConnected {
-            return
-        } else if spotify.isLoggedIn {
-            do {
-                let track = try await spotify.currentlyPlaying()
-                await apply(track)
-            } catch {
-                // e.g. 403 when the app owner has no Premium:
-                // fall back to the system Now Playing info.
-                if let track = await systemNowPlaying.currentlyPlaying() {
-                    await apply(track)
-                } else {
-                    statusMessage = error.localizedDescription
-                }
-            }
-        } else {
-            // No login / no Premium: read the system Now Playing info.
-            let track = await systemNowPlaying.currentlyPlaying()
-            if track == nil {
-                if nowPlaying != nil { await apply(nil) }
-                statusMessage = systemNowPlaying.lastDiagnostic
-            } else {
-                await apply(track)
-            }
-        }
+        // Playback state arrives by push from the Spotify app (App Remote);
+        // polling only drives demo mode.
+        if isDemoMode { pollDemo() }
     }
 
     private func pollDemo() {

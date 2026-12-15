@@ -14,6 +14,14 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
 
     private(set) var isConnected = false
     private var appRemote: SPTAppRemote?
+    private var triedSavedToken = false
+
+    static let redirectURI = "spotifylyrics://callback"
+
+    var clientID: String {
+        get { UserDefaults.standard.string(forKey: "spotifyClientID") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "spotifyClientID") }
+    }
 
     /// Opens the Spotify app for authorization. Spotify redirects back
     /// to spotifylyrics://callback, handled in `handle(url:)`.
@@ -23,12 +31,25 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
             onStatus?("請先填入 Spotify Client ID")
             return
         }
-        guard let redirectURL = URL(string: SpotifyService.redirectURI) else { return }
+        guard let redirectURL = URL(string: Self.redirectURI) else { return }
         let configuration = SPTConfiguration(clientID: trimmed, redirectURL: redirectURL)
         configuration.playURI = ""
         let remote = SPTAppRemote(configuration: configuration, logLevel: .error)
         remote.delegate = self
         appRemote = remote
+        // Reuse the last authorization token first so launching the app
+        // does not bounce through the Spotify app every time.
+        if let token = UserDefaults.standard.string(forKey: "spotifyRemoteToken"), !token.isEmpty {
+            triedSavedToken = true
+            remote.connectionParameters.accessToken = token
+            onStatus?("正在連接 Spotify App…")
+            remote.connect()
+        } else {
+            authorize(remote)
+        }
+    }
+
+    private func authorize(_ remote: SPTAppRemote) {
         onStatus?("正在開啟 Spotify 授權…")
         remote.authorizeAndPlayURI("") { [weak self] success in
             if !success {
@@ -42,6 +63,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
         guard let appRemote else { return }
         guard let parameters = appRemote.authorizationParameters(from: url) else { return }
         if let token = parameters[SPTAppRemoteAccessTokenKey] {
+            UserDefaults.standard.set(token, forKey: "spotifyRemoteToken")
             appRemote.connectionParameters.accessToken = token
             onStatus?("授權成功，正在連接 Spotify App…")
             appRemote.connect()
@@ -65,7 +87,14 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
 
     func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
         isConnected = false
-        onStatus?("連接 Spotify App 失敗：\(error?.localizedDescription ?? "未知錯誤")")
+        if triedSavedToken {
+            // Saved token expired: fall back to full authorization once.
+            triedSavedToken = false
+            UserDefaults.standard.removeObject(forKey: "spotifyRemoteToken")
+            authorize(appRemote)
+        } else {
+            onStatus?("連接 Spotify App 失敗：\(error?.localizedDescription ?? "未知錯誤")")
+        }
     }
 
     func appRemote(_ appRemote: SPTAppRemote, didDisconnectWithError error: Error?) {
