@@ -9,6 +9,8 @@ import Foundation
 /// cost some battery, so it can be turned off in settings.
 final class BackgroundKeepAlive {
     private var player: AVAudioPlayer?
+    private var observer: NSObjectProtocol?
+    var isPlaying: Bool { player?.isPlaying ?? false }
 
     func start() {
         guard player == nil else { return }
@@ -22,8 +24,30 @@ final class BackgroundKeepAlive {
             player.prepareToPlay()
             player.play()
             self.player = player
+            // Restart after interruptions (calls, Siri, route changes)
+            // that deactivate the session and would let iOS suspend us.
+            if observer == nil {
+                observer = NotificationCenter.default.addObserver(
+                    forName: AVAudioSession.interruptionNotification,
+                    object: nil, queue: .main
+                ) { [weak self] note in
+                    guard let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                          AVAudioSession.InterruptionType(rawValue: type) == .ended
+                    else { return }
+                    self?.player = nil
+                    self?.start()
+                }
+            }
         } catch {
             player = nil
+        }
+    }
+
+    /// Called regularly; revives playback if the system stopped it.
+    func ensurePlaying() {
+        if player?.isPlaying != true {
+            player = nil
+            start()
         }
     }
 

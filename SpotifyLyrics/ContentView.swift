@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var viewModel = PlaybackViewModel()
+    @ObservedObject var viewModel: PlaybackViewModel
     @State private var clientIDInput = ""
     @Environment(\.scenePhase) private var scenePhase
 
@@ -12,6 +12,12 @@ struct ContentView: View {
                     previewCard
                     connectCard
                     settingsCard
+                    if !viewModel.diagnostics.isEmpty {
+                        Text(viewModel.diagnostics)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
                     Text(viewModel.statusMessage)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
