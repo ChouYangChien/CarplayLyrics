@@ -4,6 +4,9 @@ import Foundation
 final class PlaybackViewModel: ObservableObject {
     static let shared = PlaybackViewModel()
     @Published private(set) var diagnostics = ""
+    @Published private(set) var isRemoteConnected = false
+    @Published private(set) var liveActivityOn = false
+    var liveActivitiesEnabled: Bool { liveActivity.isSupported }
     private var tickCount = 0
     @Published private(set) var nowPlaying: NowPlaying?
     @Published private(set) var lines: [LyricLine] = []
@@ -40,6 +43,12 @@ final class PlaybackViewModel: ObservableObject {
         remote.onStatus = { [weak self] message in
             Task { @MainActor in self?.statusMessage = message }
         }
+        remote.onConnectionChange = { [weak self] connected in
+            Task { @MainActor in self?.isRemoteConnected = connected }
+        }
+        liveActivity.onStateChange = { [weak self] on in
+            Task { @MainActor in self?.liveActivityOn = on }
+        }
         lyricsCentered = true // fixed center alignment
         NotificationCenter.default.addObserver(
             forName: .forceResyncLyrics, object: nil, queue: .main
@@ -54,6 +63,12 @@ final class PlaybackViewModel: ObservableObject {
             "com.github.chouyangchien.spotifylyrics.sync" as CFString,
             nil, .deliverImmediately
         )
+    }
+
+    func setLiveActivityEnabled(_ enabled: Bool) async {
+        await liveActivity.setUserEnabled(enabled)
+        if enabled { tick() }
+        liveActivityOn = liveActivity.isActive
     }
 
     /// Manual resync: re-read playback state from Spotify and refetch

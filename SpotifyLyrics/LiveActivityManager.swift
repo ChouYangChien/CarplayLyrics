@@ -9,13 +9,25 @@ final class LiveActivityManager {
     private var activity: Activity<LyricsActivityAttributes>?
     private var lastState: LyricsActivityAttributes.ContentState?
     private var lastTrackID: String?
+    private var stateTask: Task<Void, Never>?
+    /// False after the user closes the activity (button or swipe);
+    /// ticks must not recreate it until they press 開啟.
+    private(set) var userEnabled = true
+    var onStateChange: ((Bool) -> Void)?
+    var isActive: Bool { activity?.activityState == .active }
 
     var isSupported: Bool {
         ActivityAuthorizationInfo().areActivitiesEnabled
     }
 
+    func setUserEnabled(_ enabled: Bool) async {
+        userEnabled = enabled
+        if !enabled { await end() }
+        onStateChange?(isActive)
+    }
+
     func show(track: NowPlaying, state: LyricsActivityAttributes.ContentState) async {
-        guard isSupported else { return }
+        guard isSupported, userEnabled else { return }
 
         if activity == nil {
             await end()
@@ -31,6 +43,8 @@ final class LiveActivityManager {
                 )
                 lastTrackID = track.trackID
                 lastState = state
+                observeState()
+                onStateChange?(true)
             } catch {
                 activity = nil
             }
@@ -55,5 +69,26 @@ final class LiveActivityManager {
         self.activity = nil
         lastState = nil
         lastTrackID = nil
+        onStateChange?(false)
+    }
+
+    /// Watches the system activity state so swiping the Live Activity
+    /// away on the Lock Screen is reflected in the app immediately.
+    private func observeState() {
+        stateTask?.cancel()
+        guard let activity else { return }
+        stateTask = Task { [weak self] in
+            for await state in activity.activityStateUpdates {
+                guard let self else { return }
+                if state == .dismissed || state == .ended {
+                    self.activity = nil
+                    self.lastState = nil
+                    self.userEnabled = false
+                    self.onStateChange?(false)
+                } else if state == .active {
+                    self.onStateChange?(true)
+                }
+            }
+        }
     }
 }

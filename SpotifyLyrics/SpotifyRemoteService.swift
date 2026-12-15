@@ -11,6 +11,7 @@ import SpotifyiOS
 final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePlayerStateDelegate {
     var onTrack: ((NowPlaying) -> Void)?
     var onStatus: ((String) -> Void)?
+    var onConnectionChange: ((Bool) -> Void)?
 
     private(set) var isConnected = false
     private var appRemote: SPTAppRemote?
@@ -92,6 +93,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
 
     func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
         isConnected = true
+        onConnectionChange?(true)
         onStatus?("已連接 Spotify App，等待播放狀態…")
         appRemote.playerAPI?.delegate = self
         appRemote.playerAPI?.subscribe(toPlayerState: { [weak self] _, error in
@@ -103,6 +105,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
 
     func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
         isConnected = false
+        onConnectionChange?(false)
         if triedSavedToken {
             // Saved token expired: fall back to full authorization once.
             triedSavedToken = false
@@ -115,6 +118,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
 
     func appRemote(_ appRemote: SPTAppRemote, didDisconnectWithError error: Error?) {
         isConnected = false
+        onConnectionChange?(false)
         onStatus?("已與 Spotify App 斷線，點「連接 Spotify App」重新連接")
     }
 

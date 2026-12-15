@@ -3,13 +3,16 @@ import SwiftUI
 struct ContentView: View {
     @ObservedObject var viewModel: PlaybackViewModel
     @State private var clientIDInput = ""
+    @State private var showClientIDField = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    connectionBanner
                     previewCard
+                    liveActivityCard
                     connectCard
                     settingsCard
                     if !viewModel.diagnostics.isEmpty {
@@ -39,6 +42,66 @@ struct ContentView: View {
                 viewModel.start()
             }
         }
+    }
+
+    // MARK: Connection banner
+
+    private var connectionBanner: some View {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(viewModel.isRemoteConnected ? Color.green : Color.orange)
+                .frame(width: 12, height: 12)
+            Text(viewModel.isRemoteConnected ? "已連接 Spotify" : "尚未連接 Spotify")
+                .font(.headline)
+                .foregroundStyle(viewModel.isRemoteConnected ? Color.green : Color.orange)
+            Spacer()
+            if viewModel.isRemoteConnected {
+                Text(viewModel.nowPlaying?.isPlaying == true ? "播放中" : "已暫停")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding()
+        .background(
+            (viewModel.isRemoteConnected ? Color.green : Color.orange).opacity(0.15),
+            in: RoundedRectangle(cornerRadius: 16)
+        )
+    }
+
+    // MARK: Live Activity status
+
+    private var liveActivityCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("即時動態").font(.headline)
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(viewModel.liveActivityOn ? Color.green : Color.red)
+                    .frame(width: 12, height: 12)
+                Text(viewModel.liveActivitiesEnabled
+                     ? (viewModel.liveActivityOn ? "即時動態顯示中" : "即時動態已關閉")
+                     : "即時動態權限未開啟")
+                    .foregroundStyle(viewModel.liveActivityOn ? Color.green : Color.red)
+                Spacer()
+                if viewModel.liveActivityOn {
+                    Button("關閉") { Task { await viewModel.setLiveActivityEnabled(false) } }
+                        .buttonStyle(.bordered)
+                        .frame(width: 110)
+                } else {
+                    Button("開啟") { Task { await viewModel.setLiveActivityEnabled(true) } }
+                        .buttonStyle(.borderedProminent)
+                        .frame(width: 110)
+                        .disabled(!viewModel.liveActivitiesEnabled)
+                }
+            }
+            if !viewModel.liveActivitiesEnabled {
+                Text("請到「設定 → SpotifyLyrics → 即時動態」開啟，並開啟「更頻繁的更新」，歌詞才能持續更新。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
     // MARK: Preview — identical layout to the CarPlay Live Activity
@@ -104,6 +167,11 @@ struct ContentView: View {
     private var connectCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("連接 Spotify App").font(.headline)
+            if viewModel.isRemoteConnected && !showClientIDField {
+                Button("重新連接") { showClientIDField = true }
+                    .buttonStyle(.bordered)
+            }
+            if !viewModel.isRemoteConnected || showClientIDField {
             TextField("Spotify Client ID", text: $clientIDInput)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -116,6 +184,7 @@ struct ContentView: View {
             Text("透過 Spotify App 本身讀取播放進度，不需要 Premium。已儲存 Client ID 時，開啟 App 會自動連接。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            }
             Divider()
             if viewModel.isDemoMode {
                 Button("停止示範") { Task { await viewModel.stopDemo() } }
