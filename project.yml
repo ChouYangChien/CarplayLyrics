@@ -34,7 +34,8 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         NSSupportsLiveActivities: true
         LSApplicationQueriesSchemes: [spotify]
-        UIBackgroundModes: [audio]
+        NSBluetoothAlwaysUsageDescription: 用於背景保持歌詞更新（實驗功能）
+        UIBackgroundModes: [audio, bluetooth-central]
         NSSupportsLiveActivitiesFrequentUpdates: true
         CFBundleURLTypes:
           - CFBundleURLName: com.github.chouyangchien.spotifylyrics

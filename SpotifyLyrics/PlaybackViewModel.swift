@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 @MainActor
 final class PlaybackViewModel: ObservableObject {
@@ -35,6 +36,19 @@ final class PlaybackViewModel: ObservableObject {
 
     let remote = SpotifyRemoteService()
     private let keepAlive = BackgroundKeepAlive()
+    private let bluetoothKeepAlive = BluetoothKeepAlive()
+    @Published var keepScreenAwake: Bool = UserDefaults.standard.object(forKey: "keepScreenAwake") as? Bool ?? false {
+        didSet {
+            UserDefaults.standard.set(keepScreenAwake, forKey: "keepScreenAwake")
+            UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
+        }
+    }
+    @Published var bluetoothKeepAliveEnabled: Bool = UserDefaults.standard.object(forKey: "bluetoothKeepAliveEnabled") as? Bool ?? false {
+        didSet {
+            UserDefaults.standard.set(bluetoothKeepAliveEnabled, forKey: "bluetoothKeepAliveEnabled")
+            if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() } else { bluetoothKeepAlive.stop() }
+        }
+    }
 
     init() {
         remote.onTrack = { [weak self] track in
@@ -50,6 +64,14 @@ final class PlaybackViewModel: ObservableObject {
             Task { @MainActor in self?.liveActivityOn = on }
         }
         lyricsCentered = true // fixed center alignment
+        // When the user swipes the app away while it is still running
+        // (background keep-alive), iOS sends willTerminate; end the
+        // Live Activity so it does not linger with stale lyrics.
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willTerminateNotification, object: nil, queue: nil
+        ) { [weak self] _ in
+            self?.liveActivity.endAllSync()
+        }
         NotificationCenter.default.addObserver(
             forName: .forceResyncLyrics, object: nil, queue: .main
         ) { [weak self] _ in
@@ -137,6 +159,8 @@ final class PlaybackViewModel: ObservableObject {
     private var didAutoConnect = false
 
     func start() {
+        UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
+        if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
         if keepAliveEnabled { keepAlive.start() }
         // Auto-connect on launch when a Client ID is already saved.
         if !didAutoConnect, !remote.clientID.isEmpty, !remote.isConnected {

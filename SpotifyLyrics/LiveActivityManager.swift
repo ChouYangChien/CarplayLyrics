@@ -74,6 +74,19 @@ final class LiveActivityManager {
         onStateChange?(false)
     }
 
+    /// Synchronous end for app termination: the main thread is about
+    /// to go away, so block briefly until the system acknowledges.
+    nonisolated func endAllSync() {
+        let semaphore = DispatchSemaphore(value: 0)
+        Task.detached {
+            for activity in Activity<LyricsActivityAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            semaphore.signal()
+        }
+        _ = semaphore.wait(timeout: .now() + 2)
+    }
+
     /// Watches the system activity state so swiping the Live Activity
     /// away on the Lock Screen is reflected in the app immediately.
     private func observeState() {
