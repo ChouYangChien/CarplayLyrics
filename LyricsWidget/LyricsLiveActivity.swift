@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -30,6 +31,16 @@ struct LyricsLiveActivity: Widget {
             }
             .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
             .padding()
+            .overlay(alignment: .bottomTrailing) {
+                Button(intent: SyncLyricsIntent()) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.headline)
+                        .padding(8)
+                        .background(.thinMaterial, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(10)
+            }
             // No custom tint: use the system default Live Activity colors.
         } dynamicIsland: { context in
             DynamicIsland {

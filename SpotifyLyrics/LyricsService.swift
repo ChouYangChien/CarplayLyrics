@@ -6,6 +6,8 @@ import Foundation
 actor LyricsService {
     private var cache: [String: [LyricLine]] = [:]
 
+    func clearCache(for trackID: String) { cache[trackID] = nil }
+
     func lyrics(for track: NowPlaying) async -> [LyricLine] {
         if let cached = cache[track.trackID] { return cached }
 

@@ -67,6 +67,17 @@ struct ContentView: View {
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 24))
+        .overlay(alignment: .bottomTrailing) {
+            Button {
+                Task { await viewModel.forceResync() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.headline)
+                    .padding(10)
+                    .background(.thinMaterial, in: Circle())
+            }
+            .padding(12)
+        }
     }
 
     @ViewBuilder
@@ -116,11 +127,6 @@ struct ContentView: View {
     private var settingsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("即時動態外觀").font(.headline)
-            Picker("歌詞對齊", selection: $viewModel.lyricsCentered) {
-                Text("置中").tag(true)
-                Text("靠左").tag(false)
-            }
-            .pickerStyle(.segmented)
             Text("字體大小 \(Int(viewModel.lyricFontSize)) pt").font(.subheadline)
             Slider(value: $viewModel.lyricFontSize, in: 18...40, step: 1)
             Text("歌詞時間校正").font(.subheadline)

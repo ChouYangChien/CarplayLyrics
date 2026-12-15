@@ -1,0 +1,18 @@
+import AppIntents
+import Foundation
+
+/// Live Activity button intent. Runs in the app process; posts a Darwin
+/// notification the app observes to force a playback/lyrics resync.
+struct SyncLyricsIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "強制同步歌詞"
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            CFNotificationName("com.github.chouyangchien.spotifylyrics.sync" as CFString),
+            nil, nil, true
+        )
+        return .result()
+    }
+}

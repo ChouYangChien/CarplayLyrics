@@ -37,6 +37,33 @@ final class PlaybackViewModel: ObservableObject {
         remote.onStatus = { [weak self] message in
             Task { @MainActor in self?.statusMessage = message }
         }
+        lyricsCentered = true // fixed center alignment
+        NotificationCenter.default.addObserver(
+            forName: .forceResyncLyrics, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in await self?.forceResync() }
+        }
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(), nil,
+            { _, _, _, _, _ in
+                NotificationCenter.default.post(name: .forceResyncLyrics, object: nil)
+            },
+            "com.github.chouyangchien.spotifylyrics.sync" as CFString,
+            nil, .deliverImmediately
+        )
+    }
+
+    /// Manual resync: re-read playback state from Spotify and refetch
+    /// lyrics for the current track, then update the Live Activity.
+    func forceResync() async {
+        statusMessage = "正在強制同步…"
+        remote.refresh()
+        if let track = nowPlaying {
+            await lyricsService.clearCache(for: track.trackID)
+            lines = await lyricsService.lyrics(for: track)
+            currentLineIndex = nil
+            tick()
+        }
     }
 
     func connectRemote() {
@@ -149,9 +176,14 @@ final class PlaybackViewModel: ObservableObject {
     // MARK: Polling
 
     private func pollOnce() async {
-        // Playback state arrives by push from the Spotify app (App Remote);
-        // polling only drives demo mode.
-        if isDemoMode { pollDemo() }
+        if isDemoMode {
+            pollDemo()
+        } else if remote.isConnected {
+            // Subscription pushes can miss track changes in the
+            // background; actively re-reading state every second
+            // keeps track, position and pause state correct.
+            remote.refresh()
+        }
     }
 
     private func pollDemo() {
@@ -224,4 +256,9 @@ final class PlaybackViewModel: ObservableObject {
         )
         Task { await liveActivity.show(track: track, state: state) }
     }
+}
+
+
+extension Notification.Name {
+    static let forceResyncLyrics = Notification.Name("forceResyncLyrics")
 }

@@ -58,6 +58,22 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
         }
     }
 
+    /// Actively asks the Spotify app for the current player state.
+    /// Subscription pushes alone can miss track changes while the app
+    /// is in the background, so the view model polls this regularly
+    /// and the sync button calls it on demand.
+    func refresh() {
+        guard isConnected else {
+            connect(clientID: clientID)
+            return
+        }
+        appRemote?.playerAPI?.getPlayerState { [weak self] result, _ in
+            if let state = result as? SPTAppRemotePlayerState {
+                self?.playerStateDidChange(state)
+            }
+        }
+    }
+
     /// Handles the redirect back from the Spotify app.
     func handle(url: URL) {
         guard let appRemote else { return }
