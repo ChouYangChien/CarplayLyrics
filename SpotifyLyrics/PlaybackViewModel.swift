@@ -75,6 +75,8 @@ final class PlaybackViewModel: ObservableObject {
     /// lyrics for the current track, then update the Live Activity.
     func forceResync() async {
         statusMessage = "正在強制同步…"
+        if keepAliveEnabled { keepAlive.ensurePlaying() }
+        liveActivity.forceNextUpdate = true
         remote.refresh()
         if let track = nowPlaying {
             await lyricsService.clearCache(for: track.trackID)

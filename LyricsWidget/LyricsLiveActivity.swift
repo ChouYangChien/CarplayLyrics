@@ -22,20 +22,22 @@ struct LyricsLiveActivity: Widget {
                     .id("current-\(state.lineIndex)")
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .font(.system(size: state.fontSize, weight: .bold))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .multilineTextAlignment(state.centered ? .center : .leading)
                     .frame(maxWidth: .infinity, alignment: state.centered ? .center : .leading)
                 lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: state.centered)
                 lyricLine(state.nextLine2, size: state.fontSize * 0.55, opacity: 0.5, centered: state.centered)
             }
             .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
-            .padding()
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 34)
             .overlay(alignment: .bottomTrailing) {
                 Button(intent: SyncLyricsIntent()) {
                     Image(systemName: "arrow.clockwise")
                         .font(.headline)
-                        .padding(8)
+                        .padding(7)
                         .background(.thinMaterial, in: Circle())
                 }
                 .buttonStyle(.plain)

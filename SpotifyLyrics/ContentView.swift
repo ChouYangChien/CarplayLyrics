@@ -11,16 +11,16 @@ struct ContentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     connectionBanner
-                    previewCard
-                    liveActivityCard
-                    connectCard
-                    settingsCard
                     if !viewModel.diagnostics.isEmpty {
                         Text(viewModel.diagnostics)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
+                    previewCard
+                    liveActivityCard
+                    connectCard
+                    settingsCard
                     Text(viewModel.statusMessage)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -133,7 +133,9 @@ struct ContentView: View {
             previewLine(viewModel.nextLine2, size: size * 0.55, opacity: 0.5)
         }
         .animation(.easeInOut(duration: 0.45), value: viewModel.currentLineIndex)
-        .padding()
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 34)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 24))
         .overlay(alignment: .bottomTrailing) {

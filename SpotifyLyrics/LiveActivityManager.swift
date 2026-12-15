@@ -14,6 +14,7 @@ final class LiveActivityManager {
     /// ticks must not recreate it until they press 開啟.
     private(set) var userEnabled = true
     var onStateChange: ((Bool) -> Void)?
+    var forceNextUpdate = false
     var isActive: Bool { activity?.activityState == .active }
 
     var isSupported: Bool {
@@ -55,7 +56,8 @@ final class LiveActivityManager {
         // activity is only allowed in the foreground, so ending and
         // re-requesting on track change kills updates while locked.
         // Only push an update when something visible actually changed.
-        guard state != lastState else { return }
+        guard state != lastState || forceNextUpdate else { return }
+        forceNextUpdate = false
 
         lastState = state
         await activity?.update(

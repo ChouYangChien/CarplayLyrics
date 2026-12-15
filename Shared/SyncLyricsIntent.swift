@@ -13,6 +13,10 @@ struct SyncLyricsIntent: LiveActivityIntent {
             CFNotificationName("com.github.chouyangchien.spotifylyrics.sync" as CFString),
             nil, nil, true
         )
+        // Keep the app process awake briefly so the resync (Spotify
+        // read + lyrics fetch + Live Activity update) can finish
+        // before iOS suspends it again.
+        try? await Task.sleep(for: .seconds(4))
         return .result()
     }
 }

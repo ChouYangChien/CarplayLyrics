@@ -20,7 +20,7 @@ final class BackgroundKeepAlive {
             try session.setActive(true)
             let player = try AVAudioPlayer(data: Self.silentWAV())
             player.numberOfLoops = -1
-            player.volume = 0
+            player.volume = 1
             player.prepareToPlay()
             player.play()
             self.player = player
@@ -69,7 +69,14 @@ final class BackgroundKeepAlive {
         append("fmt "); append32(16); append16(1); append16(1)
         append32(UInt32(sampleRate)); append32(UInt32(sampleRate * 2)); append16(2); append16(16)
         append("data"); append32(UInt32(dataSize))
-        data.append(Data(count: dataSize))
+        // Near-silent 30 Hz tone (about -66 dB): inaudible, but a real
+        // signal. Pure digital silence at volume 0 can be treated by
+        // iOS as not actually playing audio, letting it suspend the app.
+        for i in 0..<sampleRate {
+            let sample = Int16(16 * sin(2 * Double.pi * 30 * Double(i) / Double(sampleRate)))
+            var v = sample.littleEndian
+            data.append(Data(bytes: &v, count: 2))
+        }
         return data
     }
 }
