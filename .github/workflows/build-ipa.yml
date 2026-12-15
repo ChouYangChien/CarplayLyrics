@@ -1,0 +1,77 @@
+name: Build unsigned IPA (SideStore)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate app icon
+        run: python3 scripts/generate_icon.py
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned, device)
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project SpotifyLyrics.xcodeproj \
+            -scheme SpotifyLyrics \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/SpotifyLyrics.app"
+          test -d "$APP_PATH"
+          # The widget extension carries the Live Activity; fail loudly if it is missing.
+          test -d "$APP_PATH/PlugIns/LyricsWidget.appex"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          cd build
+          zip -qry SpotifyLyrics-unsigned.ipa Payload
+          shasum -a 256 SpotifyLyrics-unsigned.ipa | tee SpotifyLyrics-unsigned.ipa.sha256
+          ls -lh SpotifyLyrics-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpotifyLyrics-unsigned-ipa
+          path: |
+            build/SpotifyLyrics-unsigned.ipa
+            build/SpotifyLyrics-unsigned.ipa.sha256
+          if-no-files-found: error
+
+      - name: Publish IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="ipa-${{ github.run_number }}"
+          gh release create "$TAG" \
+            build/SpotifyLyrics-unsigned.ipa \
+            build/SpotifyLyrics-unsigned.ipa.sha256
+          --title "SpotifyLyrics unsigned IPA (build ${{ github.run_number }})" \
+            --notes "Unsigned IPA for SideStore. Keep app extensions when installing so the Live Activity widget is included."
