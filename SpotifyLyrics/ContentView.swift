@@ -22,6 +22,9 @@ struct ContentView: View {
             clientIDInput = viewModel.spotify.clientID
             viewModel.start()
         }
+        .onOpenURL { url in
+            viewModel.handleRemoteURL(url)
+        }
         .onChange(of: scenePhase) { _, phase in
             // Polling only runs while the app is in the foreground.
             // See README: background updates need an APNs push server.
@@ -90,6 +93,15 @@ struct ContentView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            Divider()
+            Button("連接 Spotify App（免 Premium 測試）") {
+                viewModel.spotify.clientID = clientIDInput
+                viewModel.connectRemote()
+            }
+            .buttonStyle(.borderedProminent)
+            Text("透過 Spotify App 本身讀取播放進度，不經過 Web API。需要先填 Client ID，並在 Spotify App 裡同意授權。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             Divider()
             if viewModel.isDemoMode {
                 Button("停止示範") { Task { await viewModel.stopDemo() } }

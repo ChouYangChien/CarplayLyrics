@@ -13,6 +13,24 @@ final class PlaybackViewModel: ObservableObject {
 
     let spotify = SpotifyService()
     private let systemNowPlaying = SystemNowPlayingService()
+    let remote = SpotifyRemoteService()
+
+    init() {
+        remote.onTrack = { [weak self] track in
+            Task { @MainActor in await self?.apply(track) }
+        }
+        remote.onStatus = { [weak self] message in
+            Task { @MainActor in self?.statusMessage = message }
+        }
+    }
+
+    func connectRemote() {
+        remote.connect(clientID: spotify.clientID)
+    }
+
+    func handleRemoteURL(_ url: URL) {
+        remote.handle(url: url)
+    }
     private let lyricsService = LyricsService()
     private let liveActivity = LiveActivityManager()
 
@@ -120,7 +138,9 @@ final class PlaybackViewModel: ObservableObject {
             pollDemo()
             return
         }
-        if spotify.isLoggedIn {
+        if remote.isConnected {
+            return
+        } else if spotify.isLoggedIn {
             do {
                 let track = try await spotify.currentlyPlaying()
                 await apply(track)

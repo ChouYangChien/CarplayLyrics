@@ -1,0 +1,91 @@
+import Foundation
+import SpotifyiOS
+
+/// Talks directly to the Spotify app on this device through Spotify's
+/// official iOS SDK (App Remote). Player state (track + playback
+/// position) comes over local IPC, not the Web API, so it may work
+/// without Premium: Premium is only required to play a chosen track
+/// on demand. Whether Spotify still gates authorization for a
+/// Development Mode app whose owner has no Premium is what this
+/// build tests on device.
+final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePlayerStateDelegate {
+    var onTrack: ((NowPlaying) -> Void)?
+    var onStatus: ((String) -> Void)?
+
+    private(set) var isConnected = false
+    private var appRemote: SPTAppRemote?
+
+    /// Opens the Spotify app for authorization. Spotify redirects back
+    /// to spotifylyrics://callback, handled in `handle(url:)`.
+    func connect(clientID: String) {
+        let trimmed = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            onStatus?("請先填入 Spotify Client ID")
+            return
+        }
+        guard let redirectURL = URL(string: SpotifyService.redirectURI) else { return }
+        let configuration = SPTConfiguration(clientID: trimmed, redirectURL: redirectURL)
+        configuration.playURI = ""
+        let remote = SPTAppRemote(configuration: configuration, logLevel: .error)
+        remote.delegate = self
+        appRemote = remote
+        onStatus?("正在開啟 Spotify 授權…")
+        remote.authorizeAndPlayURI("") { [weak self] success in
+            if !success {
+                self?.onStatus?("無法開啟 Spotify App，請確認已安裝並登入")
+            }
+        }
+    }
+
+    /// Handles the redirect back from the Spotify app.
+    func handle(url: URL) {
+        guard let appRemote else { return }
+        guard let parameters = appRemote.authorizationParameters(from: url) else { return }
+        if let token = parameters[SPTAppRemoteAccessTokenKey] {
+            appRemote.connectionParameters.accessToken = token
+            onStatus?("授權成功，正在連接 Spotify App…")
+            appRemote.connect()
+        } else if let error = parameters[SPTAppRemoteErrorDescriptionKey] {
+            onStatus?("Spotify 授權失敗：\(error)")
+        }
+    }
+
+    // MARK: SPTAppRemoteDelegate
+
+    func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
+        isConnected = true
+        onStatus?("已連接 Spotify App，等待播放狀態…")
+        appRemote.playerAPI?.delegate = self
+        appRemote.playerAPI?.subscribe(toPlayerState: { [weak self] _, error in
+            if let error {
+                self?.onStatus?("訂閱播放狀態失敗：\(error.localizedDescription)")
+            }
+        })
+    }
+
+    func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
+        isConnected = false
+        onStatus?("連接 Spotify App 失敗：\(error?.localizedDescription ?? "未知錯誤")")
+    }
+
+    func appRemote(_ appRemote: SPTAppRemote, didDisconnectWithError error: Error?) {
+        isConnected = false
+        onStatus?("已與 Spotify App 斷線，點「連接 Spotify App」重新連接")
+    }
+
+    // MARK: SPTAppRemotePlayerStateDelegate
+
+    func playerStateDidChange(_ playerState: SPTAppRemotePlayerState) {
+        let track = playerState.track
+        onTrack?(NowPlaying(
+            trackID: track.uri,
+            title: track.name,
+            artist: track.artist.name,
+            album: track.album.name,
+            durationMs: Int(track.duration),
+            progressMs: playerState.playbackPosition,
+            isPlaying: !playerState.isPaused,
+            sampledAt: Date()
+        ))
+    }
+}

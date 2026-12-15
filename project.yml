@@ -10,6 +10,10 @@ settings:
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "2"
+packages:
+  SpotifyiOS:
+    url: https://github.com/spotify/ios-sdk
+    from: 5.0.1
 targets:
   SpotifyLyrics:
     type: application
@@ -20,6 +24,7 @@ targets:
     dependencies:
       - target: LyricsWidget
         embed: true
+      - package: SpotifyiOS
     info:
       path: SpotifyLyrics/Info.plist
       properties:
@@ -28,6 +33,7 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         NSSupportsLiveActivities: true
+        LSApplicationQueriesSchemes: [spotify]
         NSSupportsLiveActivitiesFrequentUpdates: true
         CFBundleURLTypes:
           - CFBundleURLName: com.github.chouyangchien.spotifylyrics
@@ -38,6 +44,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.github.chouyangchien.spotifylyrics
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        OTHER_LDFLAGS: [-ObjC]
   LyricsWidget:
     type: app-extension
     platform: iOS
