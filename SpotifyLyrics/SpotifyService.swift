@@ -39,7 +39,7 @@ enum SpotifyError: LocalizedError {
 // MARK: - Keychain (refresh token only; never the client secret — PKCE needs none)
 
 enum KeychainStore {
-    private static let service = "com.chien.spotifylyrics"
+    private static let service = "com.github.chouyangchien.spotifylyrics"
 
     static func save(_ value: String, key: String) {
         let query: [String: Any] = [
