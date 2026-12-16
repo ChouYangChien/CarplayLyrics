@@ -53,12 +53,12 @@ struct LyricsLiveActivity: Widget {
             .overlay(alignment: .bottomTrailing) {
                 Button(intent: SyncLyricsIntent()) {
                     Image(systemName: "arrow.clockwise")
-                        .font(.headline)
-                        .padding(7)
+                        .font(.caption2)
+                        .padding(4)
                         .background(.thinMaterial, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .padding(10)
+                .padding(6)
             }
             }
             // No custom tint: use the system default Live Activity colors.

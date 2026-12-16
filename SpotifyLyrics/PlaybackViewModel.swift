@@ -53,8 +53,7 @@ final class PlaybackViewModel: ObservableObject {
     @Published var bluetoothKeepAliveEnabled: Bool = UserDefaults.standard.object(forKey: "bluetoothKeepAliveEnabled") as? Bool ?? false {
         didSet {
             UserDefaults.standard.set(bluetoothKeepAliveEnabled, forKey: "bluetoothKeepAliveEnabled")
-            if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
-        if locationKeepAliveEnabled { locationKeepAlive.start() } else { bluetoothKeepAlive.stop() }
+            if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() } else { bluetoothKeepAlive.stop() }
         }
     }
 
@@ -131,7 +130,7 @@ final class PlaybackViewModel: ObservableObject {
 
     var currentLine: String {
         guard let index = currentLineIndex, lines.indices.contains(index) else {
-            return lines.isEmpty ? "（找不到同步歌詞）" : "♪"
+            return lines.isEmpty ? "♪" : "♪"
         }
         return display(lines[index].text)
     }
@@ -279,7 +278,23 @@ final class PlaybackViewModel: ObservableObject {
             currentLineIndex = nil
             lines = await lyricsService.lyrics(for: track)
             if lines.isEmpty {
-                statusMessage = "這首歌在 LRCLIB 找不到同步歌詞"
+                statusMessage = "歌詞載入中，自動重試中"
+                Task { @MainActor in
+                    for delay in [3.0, 8.0, 15.0] {
+                        try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                        guard self.nowPlaying?.trackID == track.trackID, self.lines.isEmpty else { return }
+                        self.lines = await self.lyricsService.lyrics(for: track)
+                        if !self.lines.isEmpty {
+                            self.statusMessage = track.isPlaying ? "播放中" : "已暫停"
+                            self.tick()
+                            return
+                        }
+                    }
+                    if self.nowPlaying?.trackID == track.trackID, self.lines.isEmpty {
+                        self.statusMessage = "這首歌找不到同步歌詞"
+                        self.tick()
+                    }
+                }
             }
         }
         tick()

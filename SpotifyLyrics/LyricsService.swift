@@ -19,8 +19,9 @@ actor LyricsService {
         if lines.isEmpty {
             lines = await fetchSearch(track) ?? []
         }
-        // Cache misses too, so a track without lyrics is not re-queried every poll.
-        cache[track.trackID] = lines
+        // Only cache hits: a transient network failure must not be
+        // remembered as "no lyrics" for this track.
+        if !lines.isEmpty { cache[track.trackID] = lines }
         return lines
     }
 
