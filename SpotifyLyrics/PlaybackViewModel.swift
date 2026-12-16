@@ -21,7 +21,6 @@ final class PlaybackViewModel: ObservableObject {
     @Published var lyricFontSize: Double = UserDefaults.standard.object(forKey: "lyricFontSize") as? Double ?? 28 {
         didSet { UserDefaults.standard.set(lyricFontSize, forKey: "lyricFontSize"); tick() }
     }
-    }
     @Published var convertToTraditional: Bool = UserDefaults.standard.object(forKey: "convertToTraditional") as? Bool ?? true {
         didSet { UserDefaults.standard.set(convertToTraditional, forKey: "convertToTraditional"); tick() }
     }
