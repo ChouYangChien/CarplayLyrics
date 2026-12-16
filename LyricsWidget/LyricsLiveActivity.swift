@@ -20,7 +20,7 @@ struct LyricsLiveActivity: Widget {
                     Text(state.currentLine)
                         .id("current-\(state.lineIndex)")
                         .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .font(.system(size: state.fontSize, weight: .bold))
+                        .font(.system(size: state.fontSize * (state.currentLine.count > 42 ? 0.55 : state.currentLine.count > 30 ? 0.7 : state.currentLine.count > 22 ? 0.85 : 1), weight: .bold))
                         .lineLimit(2)
                         .minimumScaleFactor(0.35)
                         .multilineTextAlignment(.center)
@@ -35,18 +35,16 @@ struct LyricsLiveActivity: Widget {
             VStack(alignment: alignment, spacing: 4) {
                 // Keyed by line index so each change animates upward
                 // instead of replacing the whole view at once.
-                lyricLine(state.previousLine2, size: state.fontSize * 0.55, opacity: 0.45, centered: state.centered)
                 lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: state.centered)
                 Text(state.currentLine)
                     .id("current-\(state.lineIndex)")
                     .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .font(.system(size: state.fontSize, weight: .bold))
+                    .font(.system(size: state.fontSize * (state.currentLine.count > 42 ? 0.55 : state.currentLine.count > 30 ? 0.7 : state.currentLine.count > 22 ? 0.85 : 1), weight: .bold))
                     .lineLimit(2)
                     .minimumScaleFactor(0.35)
                     .multilineTextAlignment(state.centered ? .center : .leading)
                     .frame(maxWidth: .infinity, alignment: state.centered ? .center : .leading)
                 lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: state.centered)
-                lyricLine(state.nextLine2, size: state.fontSize * 0.55, opacity: 0.5, centered: state.centered)
             }
             .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
             .padding(.horizontal, 16)
@@ -117,8 +115,8 @@ struct LyricsLiveActivity: Widget {
             Text(text)
                 .font(.system(size: size))
                 .foregroundStyle(.primary.opacity(opacity))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
+                .lineLimit(2)
+                .minimumScaleFactor(0.4)
                 .multilineTextAlignment(centered ? .center : .leading)
                 .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
         }

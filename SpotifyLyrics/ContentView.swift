@@ -119,7 +119,6 @@ struct ContentView: View {
         let centered = viewModel.lyricsCentered
         let size = viewModel.lyricFontSize
         return VStack(alignment: centered ? .center : .leading, spacing: 4) {
-            previewLine(viewModel.previousLine2, size: size * 0.55, opacity: 0.45)
             previewLine(viewModel.previousLine, size: size * 0.68, opacity: 0.65)
             Text(viewModel.nowPlaying == nil ? "還沒有歌曲" : viewModel.currentLine)
                 .id("current-\(viewModel.currentLineIndex ?? -1)")
@@ -130,7 +129,6 @@ struct ContentView: View {
                 .multilineTextAlignment(centered ? .center : .leading)
                 .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             previewLine(viewModel.nextLine, size: size * 0.68, opacity: 0.8)
-            previewLine(viewModel.nextLine2, size: size * 0.55, opacity: 0.5)
         }
         .animation(.easeInOut(duration: 0.45), value: viewModel.currentLineIndex)
         .padding(.horizontal, 16)
