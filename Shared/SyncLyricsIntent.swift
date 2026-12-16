@@ -10,7 +10,7 @@ struct SyncLyricsIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName("com.github.chouyangchien.spotifylyrics.sync" as CFString),
+            CFNotificationName("com.github.chouyangchien.carplaylyrics.sync" as CFString),
             nil, nil, true
         )
         // Keep the app process awake briefly so the resync (Spotify

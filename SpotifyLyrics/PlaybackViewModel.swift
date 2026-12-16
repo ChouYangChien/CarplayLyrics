@@ -105,7 +105,7 @@ final class PlaybackViewModel: ObservableObject {
             { _, _, _, _, _ in
                 NotificationCenter.default.post(name: .forceResyncLyrics, object: nil)
             },
-            "com.github.chouyangchien.spotifylyrics.sync" as CFString,
+            "com.github.chouyangchien.carplaylyrics.sync" as CFString,
             nil, .deliverImmediately
         )
     }

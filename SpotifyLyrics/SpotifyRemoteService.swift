@@ -17,7 +17,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
     private var appRemote: SPTAppRemote?
     private var triedSavedToken = false
 
-    static let redirectURI = "spotifylyrics://callback"
+    static let redirectURI = "carplaylyrics://callback"
 
     var clientID: String {
         get { UserDefaults.standard.string(forKey: "spotifyClientID") ?? "" }
@@ -25,7 +25,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
     }
 
     /// Opens the Spotify app for authorization. Spotify redirects back
-    /// to spotifylyrics://callback, handled in `handle(url:)`.
+    /// to carplaylyrics://callback, handled in `handle(url:)`.
     func connect(clientID: String) {
         let trimmed = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
