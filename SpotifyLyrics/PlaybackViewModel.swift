@@ -306,7 +306,7 @@ final class PlaybackViewModel: ObservableObject {
         tickCount += 1
         if tickCount % 25 == 0 {
             let time = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
-            diagnostics = "背景狀態：藍牙保持運作\(bluetoothKeepAliveEnabled ? "開啟" : "關閉")・Spotify \(remote.isConnected ? "已連接" : "未連接")・最後更新 \(time)"
+            diagnostics = "背景狀態：鎖定保持\(keepAliveEnabled ? "開啟" : "關閉")・藍牙\(bluetoothKeepAliveEnabled ? "開啟" : "關閉")・定位\(locationKeepAliveEnabled ? "開啟" : "關閉")\n最後更新 \(time)"
         }
         guard let track = nowPlaying else { return }
         let position = positionSeconds + lyricOffset

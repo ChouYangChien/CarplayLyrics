@@ -4,6 +4,7 @@ struct ContentView: View {
     @ObservedObject var viewModel: PlaybackViewModel
     @State private var clientIDInput = ""
     @State private var showClientIDField = false
+    @State private var showClientIDHelp = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -11,12 +12,6 @@ struct ContentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     connectionBanner
-                    if !viewModel.diagnostics.isEmpty {
-                        Text(viewModel.diagnostics)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                    }
                     previewCard
                     liveActivityCard
                     connectCard
@@ -25,10 +20,17 @@ struct ContentView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .center)
+                    if !viewModel.diagnostics.isEmpty {
+                        Text(viewModel.diagnostics)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
                 }
                 .padding()
             }
-            .navigationTitle("Spotify 歌詞")
+            .navigationTitle("Carplay Lyrics")
         }
         .onAppear {
             clientIDInput = viewModel.remote.clientID
@@ -94,7 +96,7 @@ struct ContentView: View {
                 }
             }
             if !viewModel.liveActivitiesEnabled {
-                Text("請到「設定 → SpotifyLyrics → 即時動態」開啟，並開啟「更頻繁的更新」，歌詞才能持續更新。")
+                Text("請到「設定 → Carplay Lyrics → 即時動態」開啟，並開啟「更頻繁的更新」，歌詞才能持續更新。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -123,29 +125,28 @@ struct ContentView: View {
             Text(viewModel.nowPlaying == nil ? "還沒有歌曲" : viewModel.currentLine)
                 .id("current-\(viewModel.currentLineIndex ?? -1)")
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-                .font(.system(size: size, weight: .bold))
+                .font(.system(size: size * (viewModel.currentLine.count > 42 ? 0.55 : viewModel.currentLine.count > 30 ? 0.7 : viewModel.currentLine.count > 22 ? 0.85 : 1), weight: .bold))
                 .lineLimit(2)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.35)
                 .multilineTextAlignment(centered ? .center : .leading)
                 .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             previewLine(viewModel.nextLine, size: size * 0.68, opacity: 0.8)
         }
         .animation(.easeInOut(duration: 0.45), value: viewModel.currentLineIndex)
         .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 34)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 150, alignment: .center)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 24))
         .overlay(alignment: .bottomTrailing) {
             Button {
                 Task { await viewModel.forceResync() }
             } label: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.headline)
-                    .padding(10)
+                    .font(.caption2)
+                    .padding(4)
                     .background(.thinMaterial, in: Circle())
             }
-            .padding(12)
+            .padding(6)
         }
     }
 
@@ -155,8 +156,8 @@ struct ContentView: View {
             Text(text)
                 .font(.system(size: size))
                 .foregroundStyle(.primary.opacity(opacity))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .lineLimit(2)
+                .minimumScaleFactor(0.4)
                 .multilineTextAlignment(viewModel.lyricsCentered ? .center : .leading)
                 .frame(maxWidth: .infinity, alignment: viewModel.lyricsCentered ? .center : .leading)
         }
@@ -168,7 +169,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("連接 Spotify App").font(.headline)
             if viewModel.isRemoteConnected && !showClientIDField {
-                Button("重新連接") { showClientIDField = true }
+                Button("重新連接") { clientIDInput = viewModel.remote.clientID; showClientIDField = true }
                     .buttonStyle(.bordered)
             }
             if !viewModel.isRemoteConnected || showClientIDField {
@@ -177,7 +178,9 @@ struct ContentView: View {
                 .autocorrectionDisabled()
                 .textFieldStyle(.roundedBorder)
             Button("連接 Spotify") {
-                viewModel.remote.clientID = clientIDInput
+                let trimmed = clientIDInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { viewModel.remote.clientID = trimmed }
+                showClientIDField = false
                 viewModel.connectRemote()
             }
             .buttonStyle(.borderedProminent)
@@ -185,6 +188,21 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
+            DisclosureGroup("如何取得 Client ID", isExpanded: $showClientIDHelp) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("1. 前往 Spotify 開發者網站並登入你的 Spotify 帳號")
+                    Link("developer.spotify.com/dashboard", destination: URL(string: "https://developer.spotify.com/dashboard")!)
+                    Text("2. 點「Create app」建立應用程式，名稱任意")
+                    Text("3. Redirect URI 填入 spotifylyrics://callback")
+                    Text("4. 勾選 iOS SDK，並填入 Bundle ID（SideStore 安裝後在 App 資訊裡查看，含團隊代碼的完整 ID）")
+                    Text("5. 建立後在 Settings 頁面複製 Client ID，貼到上方欄位")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+            }
+            .font(.subheadline)
             Divider()
             if viewModel.isDemoMode {
                 Button("停止示範") { Task { await viewModel.stopDemo() } }
@@ -202,13 +220,28 @@ struct ContentView: View {
     private var settingsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("即時動態外觀").font(.headline)
-            Text("字體大小 \(Int(viewModel.lyricFontSize)) pt").font(.subheadline)
-            Slider(value: $viewModel.lyricFontSize, in: 18...40, step: 1)
-            Text("歌詞時間校正").font(.subheadline)
-            Slider(value: $viewModel.lyricOffset, in: -2...2, step: 0.1)
-            Text(String(format: "%+.1f 秒（正值＝歌詞提早出現）", viewModel.lyricOffset))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            HStack {
+                Text("字體大小").font(.subheadline)
+                Spacer()
+                Button("−") { viewModel.lyricFontSize = max(18, viewModel.lyricFontSize - 1) }
+                    .buttonStyle(.bordered)
+                Text("\(Int(viewModel.lyricFontSize)) pt")
+                    .font(.subheadline).monospacedDigit()
+                    .frame(minWidth: 64)
+                Button("+") { viewModel.lyricFontSize = min(40, viewModel.lyricFontSize + 1) }
+                    .buttonStyle(.bordered)
+            }
+            HStack {
+Text("歌詞時間校正").font(.subheadline)
+                Spacer()
+                Button("−") { viewModel.lyricOffset = max(-2, viewModel.lyricOffset - 0.1) }
+                    .buttonStyle(.bordered)
+                Text(viewModel.lyricOffset > 0.05 ? String(format: "提早 %.1f 秒", viewModel.lyricOffset) : viewModel.lyricOffset < -0.05 ? String(format: "延後 %.1f 秒", -viewModel.lyricOffset) : "0.0 秒")
+                    .font(.subheadline).monospacedDigit()
+                    .frame(minWidth: 104)
+                Button("+") { viewModel.lyricOffset = min(2, viewModel.lyricOffset + 0.1) }
+                    .buttonStyle(.bordered)
+            }
             Toggle("簡體歌詞轉繁體", isOn: $viewModel.convertToTraditional)
             Toggle("鎖定時保持歌詞更新", isOn: $viewModel.keepAliveEnabled)
             Toggle("藍牙背景保持運作", isOn: $viewModel.bluetoothKeepAliveEnabled)

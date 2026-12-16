@@ -28,7 +28,7 @@ targets:
     info:
       path: SpotifyLyrics/Info.plist
       properties:
-        CFBundleDisplayName: SpotifyLyrics
+        CFBundleDisplayName: Carplay Lyrics
         UILaunchStoryboardName: ""
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
