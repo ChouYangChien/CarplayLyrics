@@ -212,12 +212,8 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Toggle("簡體歌詞轉繁體", isOn: $viewModel.convertToTraditional)
-            Toggle("鎖定時保持歌詞更新", isOn: $viewModel.keepAliveEnabled)
+            Toggle("藍牙背景保持運作", isOn: $viewModel.bluetoothKeepAliveEnabled)
             Toggle("保持螢幕常亮", isOn: $viewModel.keepScreenAwake)
-            Toggle("藍牙背景保持運作（實驗）", isOn: $viewModel.bluetoothKeepAliveEnabled)
-            Text("開啟後 App 會在背景保持運作（無聲，不影響 Spotify 播放），即時動態才不會停住；會多耗一些電。")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()

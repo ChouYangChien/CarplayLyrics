@@ -21,11 +21,6 @@ final class PlaybackViewModel: ObservableObject {
     @Published var lyricFontSize: Double = UserDefaults.standard.object(forKey: "lyricFontSize") as? Double ?? 28 {
         didSet { UserDefaults.standard.set(lyricFontSize, forKey: "lyricFontSize"); tick() }
     }
-    @Published var keepAliveEnabled: Bool = UserDefaults.standard.object(forKey: "keepAliveEnabled") as? Bool ?? true {
-        didSet {
-            UserDefaults.standard.set(keepAliveEnabled, forKey: "keepAliveEnabled")
-            if keepAliveEnabled { keepAlive.start() } else { keepAlive.stop() }
-        }
     }
     @Published var convertToTraditional: Bool = UserDefaults.standard.object(forKey: "convertToTraditional") as? Bool ?? true {
         didSet { UserDefaults.standard.set(convertToTraditional, forKey: "convertToTraditional"); tick() }
@@ -35,7 +30,6 @@ final class PlaybackViewModel: ObservableObject {
     }
 
     let remote = SpotifyRemoteService()
-    private let keepAlive = BackgroundKeepAlive()
     private let bluetoothKeepAlive = BluetoothKeepAlive()
     @Published var keepScreenAwake: Bool = UserDefaults.standard.object(forKey: "keepScreenAwake") as? Bool ?? false {
         didSet {
@@ -97,7 +91,6 @@ final class PlaybackViewModel: ObservableObject {
     /// lyrics for the current track, then update the Live Activity.
     func forceResync() async {
         statusMessage = "正在強制同步…"
-        if keepAliveEnabled { keepAlive.ensurePlaying() }
         liveActivity.forceNextUpdate = true
         remote.refresh()
         if let track = nowPlaying {
@@ -161,7 +154,6 @@ final class PlaybackViewModel: ObservableObject {
     func start() {
         UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
         if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
-        if keepAliveEnabled { keepAlive.start() }
         // Auto-connect on launch when a Client ID is already saved.
         if !didAutoConnect, !remote.clientID.isEmpty, !remote.isConnected {
             didAutoConnect = true
@@ -223,8 +215,7 @@ final class PlaybackViewModel: ObservableObject {
         if isDemoMode {
             pollDemo()
         } else if remote.isConnected {
-            if keepAliveEnabled { keepAlive.ensurePlaying() }
-            // Subscription pushes can miss track changes in the
+                // Subscription pushes can miss track changes in the
             // background; actively re-reading state every second
             // keeps track, position and pause state correct.
             remote.refresh()
@@ -284,7 +275,7 @@ final class PlaybackViewModel: ObservableObject {
         tickCount += 1
         if tickCount % 25 == 0 {
             let time = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
-            diagnostics = "背景狀態：保持運作\(keepAlive.isPlaying ? "中" : "已停止")・Spotify \(remote.isConnected ? "已連接" : "未連接")・最後更新 \(time)"
+            diagnostics = "背景狀態：藍牙保持運作\(bluetoothKeepAliveEnabled ? "開啟" : "關閉")・Spotify \(remote.isConnected ? "已連接" : "未連接")・最後更新 \(time)"
         }
         guard let track = nowPlaying else { return }
         let position = positionSeconds + lyricOffset
@@ -292,6 +283,13 @@ final class PlaybackViewModel: ObservableObject {
         var index = LRCParser.currentIndex(in: lines, at: position)
         if index == nil, !lines.isEmpty {
             index = position < lines[0].startTime ? 0 : lines.count - 1
+        }
+        // If the final line is just a music note, hold on the last
+        // line that has actual text instead.
+        if let current = index, current == lines.count - 1,
+           lines[current].text.trimmingCharacters(in: .whitespaces) == "♪",
+           current > 0 {
+            index = current - 1
         }
         if index != currentLineIndex {
             currentLineIndex = index
