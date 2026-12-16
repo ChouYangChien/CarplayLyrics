@@ -30,8 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild build \
-            -project SpotifyLyrics.xcodeproj \
-            -scheme SpotifyLyrics \
+            -project CarplayLyrics.xcodeproj \
+            -scheme CarplayLyrics \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -44,24 +44,24 @@ jobs:
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/SpotifyLyrics.app"
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/CarplayLyrics.app"
           test -d "$APP_PATH"
           # The widget extension carries the Live Activity; fail loudly if it is missing.
           test -d "$APP_PATH/PlugIns/LyricsWidget.appex"
           mkdir -p build/Payload
           cp -R "$APP_PATH" build/Payload/
           cd build
-          zip -qry SpotifyLyrics-unsigned.ipa Payload
-          shasum -a 256 SpotifyLyrics-unsigned.ipa | tee SpotifyLyrics-unsigned.ipa.sha256
-          ls -lh SpotifyLyrics-unsigned.ipa
+          zip -qry CarplayLyrics-unsigned.ipa Payload
+          shasum -a 256 CarplayLyrics-unsigned.ipa | tee CarplayLyrics-unsigned.ipa.sha256
+          ls -lh CarplayLyrics-unsigned.ipa
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SpotifyLyrics-unsigned-ipa
+          name: CarplayLyrics-unsigned-ipa
           path: |
-            build/SpotifyLyrics-unsigned.ipa
-            build/SpotifyLyrics-unsigned.ipa.sha256
+            build/CarplayLyrics-unsigned.ipa
+            build/CarplayLyrics-unsigned.ipa.sha256
           if-no-files-found: error
 
       - name: Publish IPA to GitHub Release
@@ -71,7 +71,7 @@ jobs:
           set -euo pipefail
           TAG="ipa-${{ github.run_number }}"
           gh release create "$TAG" \
-            build/SpotifyLyrics-unsigned.ipa \
-            build/SpotifyLyrics-unsigned.ipa.sha256 \
-          --title "SpotifyLyrics unsigned IPA (build ${{ github.run_number }})" \
-            --notes "Unsigned IPA for SideStore. Keep app extensions when installing so the Live Activity widget is included."
+            build/CarplayLyrics-unsigned.ipa \
+            build/CarplayLyrics-unsigned.ipa.sha256 \
+            --title "CarplayLyrics unsigned IPA (build ${{ github.run_number }})" \
+            --notes "Unsigned IPA for SideStore. Keep app extensions when installing 
