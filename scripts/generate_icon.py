@@ -54,7 +54,7 @@ def main() -> None:
     png += chunk(b"IDAT", zlib.compress(bytes(raw), 6))
     png += chunk(b"IEND", b"")
     out = Path(__file__).resolve().parent.parent / (
-        "SpotifyLyrics/Assets.xcassets/AppIcon.appiconset/icon-1024.png"
+        "CarplayLyrics/Assets.xcassets/AppIcon.appiconset/icon-1024.png"
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(png)

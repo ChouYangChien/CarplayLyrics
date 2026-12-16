@@ -1,4 +1,4 @@
-name: SpotifyLyrics
+name: CarplayLyrics
 options:
   bundleIdPrefix: com.github.chouyangchien
   deploymentTarget:
@@ -15,18 +15,18 @@ packages:
     url: https://github.com/spotify/ios-sdk
     from: 5.0.1
 targets:
-  SpotifyLyrics:
+  CarplayLyrics:
     type: application
     platform: iOS
     sources:
-      - SpotifyLyrics
+      - CarplayLyrics
       - Shared
     dependencies:
       - target: LyricsWidget
         embed: true
       - package: SpotifyiOS
     info:
-      path: SpotifyLyrics/Info.plist
+      path: CarplayLyrics/Info.plist
       properties:
         CFBundleDisplayName: Carplay Lyrics
         UILaunchStoryboardName: ""
@@ -65,23 +65,23 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.github.chouyangchien.carplaylyrics.widget
         TARGETED_DEVICE_FAMILY: "1"
-  SpotifyLyricsTests:
+  CarplayLyricsTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - SpotifyLyricsTests
+      - CarplayLyricsTests
       - Shared
     dependencies:
-      - target: SpotifyLyrics
+      - target: CarplayLyrics
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.github.chouyangchien.carplaylyrics.tests
         GENERATE_INFOPLIST_FILE: true
 schemes:
-  SpotifyLyrics:
+  CarplayLyrics:
     build:
       targets:
-        SpotifyLyrics: all
+        CarplayLyrics: all
     test:
       targets:
-        - SpotifyLyricsTests
+        - CarplayLyricsTests

@@ -1,4 +1,4 @@
-# SpotifyLyrics — Spotify 即時歌詞（即時動態 + CarPlay）
+# CarplayLyrics — Spotify 即時歌詞（即時動態 + CarPlay）
 
 一個 iOS App：跟著你 Spotify 正在播放的歌曲，把同步歌詞即時顯示在
 
@@ -27,7 +27,7 @@
 
 1. 把本專案推到你自己的 GitHub repo（公開 repo 的 macOS runner 免費；私人 repo 會消耗 Actions 分鐘數）。
 2. 到 repo 的 **Actions** 分頁，執行 **Build unsigned IPA (SideStore)**（push 到 `main` 也會自動執行）。
-3. 執行完成後，在該次 run 的 **Artifacts** 下載 `SpotifyLyrics-unsigned-ipa`，解開得到 `SpotifyLyrics-unsigned.ipa`。
+3. 執行完成後，在該次 run 的 **Artifacts** 下載 `CarplayLyrics-unsigned-ipa`，解開得到 `CarplayLyrics-unsigned.ipa`。
 4. 把 IPA 傳到 iPhone，在 SideStore 的 **My Apps → +** 選這個 IPA 安裝。**如果 SideStore 問要不要保留 App Extensions，一定要保留**，即時動態（Live Activity）就在那個 widget extension 裡；移除它就只剩主 App、沒有歌詞即時動態。
 5. 免費 Apple ID 簽章 7 天到期，記得在 SideStore 裡 refresh；主 App + widget extension 會用掉 2 個 App ID。
 
@@ -48,14 +48,14 @@
 ## 第二步：產生 Xcode 專案並安裝到 iPhone
 
 ```bash
-cd SpotifyLyrics        # 本專案資料夾
-xcodegen generate       # 依 project.yml 產生 SpotifyLyrics.xcodeproj
-open SpotifyLyrics.xcodeproj
+cd CarplayLyrics        # 本專案資料夾
+xcodegen generate       # 依 project.yml 產生 CarplayLyrics.xcodeproj
+open CarplayLyrics.xcodeproj
 ```
 
 在 Xcode 裡：
 
-1. 選取專案 → **SpotifyLyrics** target → *Signing & Capabilities*，勾選 *Automatically manage signing*，Team 選你的 Apple ID。
+1. 選取專案 → **CarplayLyrics** target → *Signing & Capabilities*，勾選 *Automatically manage signing*，Team 選你的 Apple ID。
 2. 同樣對 **LyricsWidget** target 做一次。
 3. 如果 Bundle ID 被占用，把 `project.yml` 裡的 `com.chien.spotifylyrics` 改成你自己的（兩個 target 和 widget 的後綴一起改），再重新 `xcodegen generate`。
 4. iPhone 用傳輸線或 Wi-Fi 連上 Mac，選你的 iPhone 為執行目標，按 ▶ Run。
@@ -94,14 +94,14 @@ LRCLIB  /api/get（精確比對）→ /api/search（備援）            ▼
 | 路徑 | 說明 |
 | --- | --- |
 | `project.yml` | XcodeGen 專案定義（App + Widget extension + 測試） |
-| `SpotifyLyrics/ContentView.swift` | 主畫面（目前歌曲、登入、校正、示範模式） |
-| `SpotifyLyrics/PlaybackViewModel.swift` | 輪詢、本地時鐘、歌詞行計算 |
-| `SpotifyLyrics/SpotifyService.swift` | PKCE 登入、token 管理、currently-playing |
-| `SpotifyLyrics/LyricsService.swift` | LRCLIB 抓歌詞（精確比對 + 搜尋備援 + 快取） |
-| `SpotifyLyrics/LiveActivityManager.swift` | 即時動態的啟動 / 更新 / 結束 |
+| `CarplayLyrics/ContentView.swift` | 主畫面（目前歌曲、登入、校正、示範模式） |
+| `CarplayLyrics/PlaybackViewModel.swift` | 輪詢、本地時鐘、歌詞行計算 |
+| `CarplayLyrics/SpotifyService.swift` | PKCE 登入、token 管理、currently-playing |
+| `CarplayLyrics/LyricsService.swift` | LRCLIB 抓歌詞（精確比對 + 搜尋備援 + 快取） |
+| `CarplayLyrics/LiveActivityManager.swift` | 即時動態的啟動 / 更新 / 結束 |
 | `Shared/` | App 與 Widget 共用：ActivityAttributes、LRC 解析器 |
 | `LyricsWidget/` | 即時動態 UI（鎖定畫面 / 動態島 / CarPlay 共用同一份） |
-| `SpotifyLyricsTests/` | LRC 解析器單元測試 |
+| `CarplayLyricsTests/` | LRC 解析器單元測試 |
 
 ## 下一步（要做到開車全程自動更新）
 
