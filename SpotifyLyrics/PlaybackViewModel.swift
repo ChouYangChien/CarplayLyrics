@@ -31,6 +31,13 @@ final class PlaybackViewModel: ObservableObject {
     let remote = SpotifyRemoteService()
     private let bluetoothKeepAlive = BluetoothKeepAlive()
     private let keepAlive = BackgroundKeepAlive()
+    private let locationKeepAlive = LocationKeepAlive()
+    @Published var locationKeepAliveEnabled: Bool = UserDefaults.standard.object(forKey: "locationKeepAliveEnabled") as? Bool ?? false {
+        didSet {
+            UserDefaults.standard.set(locationKeepAliveEnabled, forKey: "locationKeepAliveEnabled")
+            if locationKeepAliveEnabled { locationKeepAlive.start() } else { locationKeepAlive.stop() }
+        }
+    }
     @Published var keepAliveEnabled: Bool = UserDefaults.standard.object(forKey: "keepAliveEnabled") as? Bool ?? true {
         didSet {
             UserDefaults.standard.set(keepAliveEnabled, forKey: "keepAliveEnabled")
@@ -46,7 +53,8 @@ final class PlaybackViewModel: ObservableObject {
     @Published var bluetoothKeepAliveEnabled: Bool = UserDefaults.standard.object(forKey: "bluetoothKeepAliveEnabled") as? Bool ?? false {
         didSet {
             UserDefaults.standard.set(bluetoothKeepAliveEnabled, forKey: "bluetoothKeepAliveEnabled")
-            if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() } else { bluetoothKeepAlive.stop() }
+            if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
+        if locationKeepAliveEnabled { locationKeepAlive.start() } else { bluetoothKeepAlive.stop() }
         }
     }
 
@@ -161,6 +169,7 @@ final class PlaybackViewModel: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
         if keepAliveEnabled { keepAlive.start() }
         if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
+        if locationKeepAliveEnabled { locationKeepAlive.start() }
         // Auto-connect on launch when a Client ID is already saved.
         if !didAutoConnect, !remote.clientID.isEmpty, !remote.isConnected {
             didAutoConnect = true
