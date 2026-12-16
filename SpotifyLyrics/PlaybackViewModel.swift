@@ -288,7 +288,11 @@ final class PlaybackViewModel: ObservableObject {
         }
         guard let track = nowPlaying else { return }
         let position = positionSeconds + lyricOffset
-        let index = LRCParser.currentIndex(in: lines, at: position)
+        // Intro: hold on the first line. Outro: hold on the last line.
+        var index = LRCParser.currentIndex(in: lines, at: position)
+        if index == nil, !lines.isEmpty {
+            index = position < lines[0].startTime ? 0 : lines.count - 1
+        }
         if index != currentLineIndex {
             currentLineIndex = index
         }
