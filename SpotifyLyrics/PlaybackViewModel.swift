@@ -9,6 +9,8 @@ final class PlaybackViewModel: ObservableObject {
     @Published private(set) var liveActivityOn = false
     var liveActivitiesEnabled: Bool { liveActivity.isSupported }
     private var tickCount = 0
+    private var pausedSince: Date?
+    private var reconnectTask: Task<Void, Never>?
     @Published private(set) var nowPlaying: NowPlaying?
     @Published private(set) var lines: [LyricLine] = []
     @Published private(set) var currentLineIndex: Int?
@@ -65,7 +67,21 @@ final class PlaybackViewModel: ObservableObject {
             Task { @MainActor in self?.statusMessage = message }
         }
         remote.onConnectionChange = { [weak self] connected in
-            Task { @MainActor in self?.isRemoteConnected = connected }
+            Task { @MainActor in
+                guard let self else { return }
+                self.isRemoteConnected = connected
+                if connected {
+                    self.reconnectTask?.cancel()
+                } else if !self.remote.clientID.isEmpty {
+                    // Auto-reconnect after a drop.
+                    self.reconnectTask?.cancel()
+                    self.reconnectTask = Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 5_000_000_000)
+                        guard !Task.isCancelled, !self.isRemoteConnected else { return }
+                        self.connectRemote()
+                    }
+                }
+            }
         }
         liveActivity.onStateChange = { [weak self] on in
             Task { @MainActor in self?.liveActivityOn = on }
@@ -300,10 +316,29 @@ final class PlaybackViewModel: ObservableObject {
         tick()
     }
 
+    /// Power saving: keep-alives run only while playing; after 60s
+    /// paused they stop, and resume automatically on playback.
+    private func updateKeepAlivePower() {
+        if nowPlaying?.isPlaying == true {
+            pausedSince = nil
+            if keepAliveEnabled { keepAlive.start() }
+            if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
+            if locationKeepAliveEnabled { locationKeepAlive.start() }
+        } else {
+            if pausedSince == nil { pausedSince = Date() }
+            if let since = pausedSince, Date().timeIntervalSince(since) > 60 {
+                keepAlive.stop()
+                bluetoothKeepAlive.stop()
+                locationKeepAlive.stop()
+            }
+        }
+    }
+
     // MARK: Local clock → current line → Live Activity
 
     private func tick() {
         tickCount += 1
+        updateKeepAlivePower()
         if tickCount % 25 == 0 {
             let time = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
             diagnostics = "背景狀態：鎖定保持\(keepAliveEnabled ? "開啟" : "關閉")・藍牙\(bluetoothKeepAliveEnabled ? "開啟" : "關閉")・定位\(locationKeepAliveEnabled ? "開啟" : "關閉")\n最後更新 \(time)"
