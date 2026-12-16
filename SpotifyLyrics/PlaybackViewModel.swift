@@ -30,6 +30,13 @@ final class PlaybackViewModel: ObservableObject {
 
     let remote = SpotifyRemoteService()
     private let bluetoothKeepAlive = BluetoothKeepAlive()
+    private let keepAlive = BackgroundKeepAlive()
+    @Published var keepAliveEnabled: Bool = UserDefaults.standard.object(forKey: "keepAliveEnabled") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(keepAliveEnabled, forKey: "keepAliveEnabled")
+            if keepAliveEnabled { keepAlive.start() } else { keepAlive.stop() }
+        }
+    }
     @Published var keepScreenAwake: Bool = UserDefaults.standard.object(forKey: "keepScreenAwake") as? Bool ?? false {
         didSet {
             UserDefaults.standard.set(keepScreenAwake, forKey: "keepScreenAwake")
@@ -152,6 +159,7 @@ final class PlaybackViewModel: ObservableObject {
 
     func start() {
         UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
+        if keepAliveEnabled { keepAlive.start() }
         if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
         // Auto-connect on launch when a Client ID is already saved.
         if !didAutoConnect, !remote.clientID.isEmpty, !remote.isConnected {

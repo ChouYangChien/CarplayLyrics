@@ -212,6 +212,7 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Toggle("簡體歌詞轉繁體", isOn: $viewModel.convertToTraditional)
+            Toggle("鎖定時保持歌詞更新", isOn: $viewModel.keepAliveEnabled)
             Toggle("藍牙背景保持運作", isOn: $viewModel.bluetoothKeepAliveEnabled)
             Toggle("保持螢幕常亮", isOn: $viewModel.keepScreenAwake)
         }
