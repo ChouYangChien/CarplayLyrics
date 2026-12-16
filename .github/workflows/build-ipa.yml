@@ -74,4 +74,4 @@ jobs:
             build/CarplayLyrics-unsigned.ipa \
             build/CarplayLyrics-unsigned.ipa.sha256 \
             --title "CarplayLyrics unsigned IPA (build ${{ github.run_number }})" \
-            --notes "Unsigned IPA for SideStore. Keep app extensions when installing 
+            --notes "Unsigned IPA for SideStore. Keep app extensions when installing so the Live Activity widget is included."
