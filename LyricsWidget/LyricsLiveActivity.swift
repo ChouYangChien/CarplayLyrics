@@ -12,7 +12,7 @@ struct LyricsLiveActivity: Widget {
             // Lock Screen, StandBy, and CarPlay Dashboard:
             // five lyric lines, no title/artist, no progress bar.
             let state = context.state
-            if #available(iOSApplicationExtension 18.0, *), context.family == .small {
+            if context.family == .small {
                 // CarPlay Dashboard / small family: three centered lines.
                 VStack(spacing: 4) {
                     lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: true)
