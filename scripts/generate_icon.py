@@ -10,24 +10,32 @@ from pathlib import Path
 
 S = 1024
 BG = (18, 18, 18)
-GREEN = (30, 215, 96)
-BARS = [(360, 520), (500, 620), (640, 430)]  # (y, width), height 64, radius 32
+GREEN = (29, 200, 90)
+WHITE = (255, 255, 255)
+GRAY = (110, 115, 125)
+BARS = [(229, 139, 885, GRAY), (456, 365, 885, WHITE), (683, 139, 885, GRAY)]
+
+
+def _in_rounded(x, y, x0, y0, x1, y1, r):
+    if not (x0 <= x < x1 and y0 <= y < y1):
+        return False
+    cx = min(max(x, x0 + r), x1 - r)
+    cy = min(max(y, y0 + r), y1 - r)
+    return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
 
 
 def pixel(x: int, y: int):
-    cx = cy = S / 2
-    if (x - cx) ** 2 + (y - cy) ** 2 <= 400**2:
-        for bar_y, bar_w in BARS:
-            x0 = (S - bar_w) // 2
-            x1 = x0 + bar_w
-            if bar_y <= y < bar_y + 64:
-                # rounded ends
-                if x0 + 32 <= x < x1 - 32:
-                    return BG
-                for ex in (x0 + 32, x1 - 32):
-                    if (x - ex) ** 2 + (y - (bar_y + 32)) ** 2 <= 32**2:
-                        return BG
+    # music note at left of middle line (left edges aligned at 260)
+    nx, ny, s = 139, 383, 1.533
+    if ((x - (nx + 35 * s)) / (35 * s)) ** 2 + ((y - (ny + 85 * s)) / (30 * s)) ** 2 <= 1:
         return GREEN
+    if nx + 56 * s <= x < nx + 72 * s and ny <= y < ny + 88 * s:
+        return GREEN
+    if _in_rounded(x, y, nx + 56 * s, ny, nx + 115 * s, ny + 30 * s, 16):
+        return GREEN
+    for bar_y, x0, x1, color in BARS:
+        if _in_rounded(x, y, x0, bar_y, x1, bar_y + 113, 56):
+            return color
     return BG
 
 
