@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
 
 permissions:
   contents: write
@@ -65,10 +67,9 @@ jobs:
           if-no-files-found: error
 
       - name: Publish IPA to GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          export GH_TOKEN="${{ github.token }}"
           TAG="ipa-${{ github.run_number }}"
           gh release create "$TAG" \
             build/CarplayLyrics-unsigned.ipa \
