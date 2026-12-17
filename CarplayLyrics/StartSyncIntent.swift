@@ -25,7 +25,7 @@ struct CarplayLyricsShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: StartSyncIntent(),
-            phrases: ["開始同步歌詞"],
+            phrases: ["用 \(.applicationName) 開始同步歌詞"],
             shortTitle: "開始同步歌詞",
             systemImageName: "music.note"
         )
