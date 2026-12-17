@@ -13,8 +13,8 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     connectionBanner
                     previewCard
-                    liveActivityCard
                     connectCard
+                    liveActivityCard
                     settingsCard
                     if !viewModel.diagnostics.isEmpty {
                         Text(viewModel.diagnostics)
@@ -169,21 +169,6 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
             }
             if !viewModel.isRemoteConnected || showClientIDField {
-            TextField("Spotify Client ID", text: $clientIDInput)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .textFieldStyle(.roundedBorder)
-            Button("連接 Spotify") {
-                let trimmed = clientIDInput.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmed.isEmpty { viewModel.remote.clientID = trimmed }
-                showClientIDField = false
-                viewModel.connectRemote()
-            }
-            .buttonStyle(.borderedProminent)
-            Text("透過 Spotify App 本身讀取播放進度，不需要 Premium。已儲存 Client ID 時，開啟 App 會自動連接。")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
             DisclosureGroup("如何取得 Client ID", isExpanded: $showClientIDHelp) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("1. 前往 Spotify 開發者網站並登入你的 Spotify 帳號")
@@ -199,6 +184,21 @@ struct ContentView: View {
                 .padding(.top, 4)
             }
             .font(.subheadline)
+            TextField("Spotify Client ID", text: $clientIDInput)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .textFieldStyle(.roundedBorder)
+            Button("連接 Spotify") {
+                let trimmed = clientIDInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { viewModel.remote.clientID = trimmed }
+                showClientIDField = false
+                viewModel.connectRemote()
+            }
+            .buttonStyle(.borderedProminent)
+            Text("透過 Spotify App 本身讀取播放進度，不需要 Premium。已儲存 Client ID 時，開啟 App 會自動連接。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
             Divider()
             if viewModel.isDemoMode {
                 Button("停止示範") { Task { await viewModel.stopDemo() } }
@@ -215,7 +215,7 @@ struct ContentView: View {
 
     private var settingsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("即時動態外觀").font(.headline)
+            Text("功能設定").font(.headline)
             HStack {
                 Text("字體大小").font(.subheadline)
                 Spacer()
