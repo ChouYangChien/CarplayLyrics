@@ -176,7 +176,7 @@ struct ContentView: View {
                     Text("2. 點「Create app」建立應用程式，名稱任意")
                     Text("3. Redirect URI 填入 carplaylyrics://callback")
                     Text("4. 勾選 iOS SDK，並填入 Bundle ID（SideStore 安裝後在 App 資訊裡查看，含團隊代碼的完整 ID）")
-                    Text("5. 建立後在 Settings 頁面複製 Client ID，貼到上方欄位")
+                    Text("5. 建立後在 Settings 頁面複製 Client ID，貼到下方欄位")
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
