@@ -16,10 +16,6 @@ struct ContentView: View {
                     liveActivityCard
                     connectCard
                     settingsCard
-                    Text(viewModel.statusMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .center)
                     if !viewModel.diagnostics.isEmpty {
                         Text(viewModel.diagnostics)
                             .font(.footnote)

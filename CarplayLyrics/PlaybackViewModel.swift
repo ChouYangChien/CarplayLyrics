@@ -112,7 +112,17 @@ final class PlaybackViewModel: ObservableObject {
 
     func setLiveActivityEnabled(_ enabled: Bool) async {
         await liveActivity.setUserEnabled(enabled)
-        if enabled { tick() }
+        if enabled {
+            tick()
+        } else {
+            // Manually closing the Live Activity also stops all
+            // keep-alives and polling so the app goes idle in the
+            // background (iOS does not let an app quit itself).
+            keepAlive.stop()
+            bluetoothKeepAlive.stop()
+            locationKeepAlive.stop()
+            stop()
+        }
         liveActivityOn = liveActivity.isActive
     }
 
@@ -187,6 +197,12 @@ final class PlaybackViewModel: ObservableObject {
         // Client ID is already saved but we are not connected.
         if !remote.clientID.isEmpty, !remote.isConnected {
             connectRemote()
+        }
+        // Opening the app re-enables the Live Activity if it is off.
+        if !liveActivity.isActive {
+            Task { @MainActor in
+                await self.setLiveActivityEnabled(true)
+            }
         }
         guard pollTask == nil else { return }
         pollTask = Task { [weak self] in
