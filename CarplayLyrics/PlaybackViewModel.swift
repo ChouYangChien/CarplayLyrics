@@ -178,16 +178,14 @@ final class PlaybackViewModel: ObservableObject {
 
     // MARK: Lifecycle
 
-    private var didAutoConnect = false
-
     func start() {
         UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
         if keepAliveEnabled { keepAlive.start() }
         if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
         if locationKeepAliveEnabled { locationKeepAlive.start() }
-        // Auto-connect on launch when a Client ID is already saved.
-        if !didAutoConnect, !remote.clientID.isEmpty, !remote.isConnected {
-            didAutoConnect = true
+        // Auto-connect whenever the app comes to the foreground and a
+        // Client ID is already saved but we are not connected.
+        if !remote.clientID.isEmpty, !remote.isConnected {
             connectRemote()
         }
         guard pollTask == nil else { return }
