@@ -192,12 +192,27 @@ struct ContentView: View {
                 let trimmed = clientIDInput.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !trimmed.isEmpty { viewModel.remote.clientID = trimmed }
                 showClientIDField = false
-                viewModel.connectRemote()
+                viewModel.connectRemote(interactive: true)
             }
             .buttonStyle(.borderedProminent)
             Text("透過 Spotify App 本身讀取播放進度，不需要 Premium。已儲存 Client ID 時，開啟 App 會自動連接。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            }
+            if viewModel.backgroundAuthEnabled {
+                Text("背景自動連接：已啟用（鎖定、滑掉 App 後，捷徑自動化可自動連）")
+                    .font(.footnote)
+                    .foregroundStyle(.green)
+            } else {
+                Button("啟用背景自動連接") {
+                    let trimmed = clientIDInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty { viewModel.remote.clientID = trimmed }
+                    viewModel.enableBackgroundAuth()
+                }
+                .buttonStyle(.bordered)
+                Text("授權一次後，連上 CarPlay 時捷徑可在鎖定狀態自動連 Spotify，不用先打開 App。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Divider()
             if viewModel.isDemoMode {
