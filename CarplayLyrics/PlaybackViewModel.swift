@@ -87,10 +87,6 @@ final class PlaybackViewModel: ObservableObject {
         liveActivity.onStateChange = { [weak self] on in
             Task { @MainActor in self?.liveActivityOn = on }
         }
-        backgroundAuthEnabled = remote.hasBackgroundAuth
-        remote.onBackgroundAuthChange = { [weak self] enabled in
-            Task { @MainActor in self?.backgroundAuthEnabled = enabled }
-        }
         lyricsCentered = true // fixed center alignment
         // When the user swipes the app away while it is still running
         // (background keep-alive), iOS sends willTerminate; end the
@@ -145,16 +141,10 @@ final class PlaybackViewModel: ObservableObject {
         }
     }
 
-    func connectRemote(interactive: Bool = false) {
-        remote.connect(clientID: remote.clientID, interactive: interactive)
+    func connectRemote() {
+        remote.connect(clientID: remote.clientID)
     }
 
-    /// One-time authorization storing a refresh token, so the
-    /// Shortcuts automation can reconnect locked in the background
-    /// even after the app was swiped away.
-    func enableBackgroundAuth() {
-        remote.enableBackgroundAuth(clientID: remote.clientID)
-    }
 
     /// Entry point for the Shortcuts "開始同步歌詞" action. Runs inside
     /// a LiveActivityIntent, the only background context where
