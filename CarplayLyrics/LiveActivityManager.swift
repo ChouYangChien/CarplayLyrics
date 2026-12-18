@@ -30,6 +30,20 @@ final class LiveActivityManager {
     func show(track: NowPlaying, state: LyricsActivityAttributes.ContentState) async {
         guard isSupported, userEnabled else { return }
 
+        // If the app process was relaunched (e.g. by the Shortcuts
+        // automation) while a Live Activity is already running, adopt
+        // that activity instead of requesting a second one; the
+        // in-memory reference does not survive process death.
+        if activity == nil,
+           let existing = Activity<LyricsActivityAttributes>.activities
+               .first(where: { $0.activityState == .active }) {
+            activity = existing
+            lastState = nil
+            lastTrackID = track.trackID
+            observeState()
+            onStateChange?(true)
+        }
+
         if activity == nil {
             await end()
             let attributes = LyricsActivityAttributes(
@@ -66,8 +80,17 @@ final class LiveActivityManager {
     }
 
     func end() async {
-        guard let activity else { return }
-        await activity.end(nil, dismissalPolicy: .immediate)
+        // End every running activity, including one this process did
+        // not create (see adoption in show()).
+        for running in Activity<LyricsActivityAttributes>.activities {
+            await running.end(nil, dismissalPolicy: .immediate)
+        }
+        guard activity != nil else {
+            lastState = nil
+            lastTrackID = nil
+            onStateChange?(false)
+            return
+        }
         self.activity = nil
         lastState = nil
         lastTrackID = nil
