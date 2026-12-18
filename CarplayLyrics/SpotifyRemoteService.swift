@@ -103,7 +103,9 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
             appRemote = remote
         }
 
-        if storedTokenUsable, let token = storedAccessToken {
+        if interactive {
+            authorize(remote)
+        } else if storedTokenUsable, let token = storedAccessToken {
             triedSavedToken = true
             isConnecting = true
             lastConnectAttempt = Date()
