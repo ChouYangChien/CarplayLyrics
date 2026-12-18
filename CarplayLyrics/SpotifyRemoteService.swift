@@ -407,13 +407,13 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
             savedTokenFailures += 1
             let expiry = UserDefaults.standard.double(forKey: "spotifyTokenExpiry")
             let knownValid = expiry > Date().timeIntervalSince1970 + 60
-            if !knownValid || savedTokenFailures >= 6 {
+            if !knownValid || savedTokenFailures >= 2 {
                 savedTokenFailures = 0
                 UserDefaults.standard.removeObject(forKey: "spotifyRemoteToken")
                 UserDefaults.standard.removeObject(forKey: "spotifyTokenExpiry")
             }
             onStatus?(hasBackgroundAuth
-                ? "連接 Spotify App 失敗，等待播放後自動重試…"
+                ? "連接 Spotify App 失敗（\(error?.localizedDescription ?? "未知錯誤")），自動重試…"
                 : "Spotify 授權已過期，請開啟 App 啟用背景自動連接")
         } else {
             onStatus?("連接 Spotify App 失敗：\(error?.localizedDescription ?? "未知錯誤")")
