@@ -110,6 +110,8 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
             remote.connectionParameters.accessToken = token
             onStatus?("正在連接 Spotify App…")
             remote.connect()
+        } else if interactive {
+            authorize(remote)
         } else if hasBackgroundAuth {
             refreshAccessToken(clientID: trimmed) { [weak self] success in
                 guard let self else { return }
@@ -122,8 +124,6 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
                     self.onStatus?("Spotify 授權續期失敗，等待重試…")
                 }
             }
-        } else if interactive {
-            startPKCEAuthorization(clientID: trimmed)
         } else {
             onStatus?("尚未啟用背景自動連接，請開啟 App 按「啟用背景自動連接」一次")
         }
