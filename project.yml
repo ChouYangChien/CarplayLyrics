@@ -34,8 +34,8 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         NSSupportsLiveActivities: true
         LSApplicationQueriesSchemes: [spotify]
-        NSLocationAlwaysAndWhenInUseUsageDescription: 用於在背景保持歌詞即時更新
-        NSLocationWhenInUseUsageDescription: 用於在背景保持歌詞即時更新
+        NSLocationAlwaysAndWhenInUseUsageDescription: 只用於在背景保持歌詞即時更新，不記錄或上傳你的位置
+        NSLocationWhenInUseUsageDescription: 只用於在背景保持歌詞即時更新，不記錄或上傳你的位置
         NSBluetoothAlwaysUsageDescription: 用於背景保持歌詞更新（實驗功能）
         UIBackgroundModes: [audio, bluetooth-central, location]
         NSSupportsLiveActivitiesFrequentUpdates: true
