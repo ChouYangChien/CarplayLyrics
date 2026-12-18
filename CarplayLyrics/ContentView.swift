@@ -121,7 +121,7 @@ struct ContentView: View {
             Text(viewModel.nowPlaying == nil ? "還沒有歌曲" : viewModel.currentLine)
                 .id("current-\(viewModel.currentLineIndex ?? -1)")
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-                .font(.system(size: size * (viewModel.currentLine.count > 42 ? 0.55 : viewModel.currentLine.count > 30 ? 0.7 : viewModel.currentLine.count > 22 ? 0.85 : 1), weight: .bold))
+                .font(.system(size: size * (viewModel.currentLine.count > 42 ? 0.7 : viewModel.currentLine.count > 30 ? 0.8 : viewModel.currentLine.count > 22 ? 0.9 : 1), weight: .bold))
                 .lineLimit(2)
                 .minimumScaleFactor(0.35)
                 .multilineTextAlignment(centered ? .center : .leading)
