@@ -148,6 +148,8 @@ extension SpotifyRemoteService: ASWebAuthenticationPresentationContextProviding 
         UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
     }
     func testRefreshConnect(clientID: String) {
+        appRemote?.disconnect()
+        isConnected = false
         let trimmed = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { onStatus?("續期測試：請先填 Client ID"); return }
         if let rt = UserDefaults.standard.string(forKey: "spotifyRefreshToken"), !rt.isEmpty {

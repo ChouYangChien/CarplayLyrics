@@ -199,7 +199,7 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
-            Button("開始測試續期連接") { viewModel.testRefreshConnect() }
+            Button("斷開舊連接並測試續期") { viewModel.testRefreshConnect() }
                 .buttonStyle(.bordered)
             Divider()
             if viewModel.isDemoMode {
