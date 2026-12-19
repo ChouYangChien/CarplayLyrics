@@ -141,6 +141,7 @@ final class PlaybackViewModel: ObservableObject {
         }
     }
 
+    func testRefreshConnect() { remote.testRefreshConnect(clientID: remote.clientID) }
     func connectRemote() {
         remote.connect(clientID: remote.clientID)
     }
@@ -404,7 +405,11 @@ final class PlaybackViewModel: ObservableObject {
         updateKeepAlivePower()
         if tickCount % 25 == 0 {
             let time = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
-            diagnostics = "\(statusMessage)\n背景狀態：鎖定保持\(keepAliveEnabled ? "開啟" : "關閉")・藍牙\(bluetoothKeepAliveEnabled ? "開啟" : "關閉")・定位\(locationKeepAliveEnabled ? "開啟" : "關閉")\n最後更新 \(time)"
+            // 播放／暫停狀態已顯示在上方連接列，診斷區不重複顯示；
+            // 連接錯誤、歌詞載入等其他訊息仍保留。
+            let detail = (statusMessage == "播放中" || statusMessage == "已暫停")
+                ? "" : "\(statusMessage)\n"
+            diagnostics = "\(detail)背景狀態：鎖定保持\(keepAliveEnabled ? "開啟" : "關閉")・藍牙\(bluetoothKeepAliveEnabled ? "開啟" : "關閉")・定位\(locationKeepAliveEnabled ? "開啟" : "關閉")\n最後更新 \(time)"
         }
         guard let track = nowPlaying else { return }
         let position = positionSeconds + lyricOffset

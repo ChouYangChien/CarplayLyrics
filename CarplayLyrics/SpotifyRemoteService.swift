@@ -138,3 +138,10 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
         ))
     }
 }
+
+extension SpotifyRemoteService {
+    /// Isolated PKCE refresh test; does not affect normal connect.
+    func testRefreshConnect(clientID: String) {
+        onStatus?("續期測試：尚未實作完整流程，請先用一般連接")
+    }
+}
