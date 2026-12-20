@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var viewModel: PlaybackViewModel
-    @State private var preferredMethod = UserDefaults.standard.string(forKey: "preferredConnectMethod") ?? "old"
     @State private var clientIDInput = ""
     @State private var showClientIDField = false
     @State private var showClientIDHelp = false
@@ -50,7 +49,7 @@ struct ContentView: View {
             Circle()
                 .fill(viewModel.isRemoteConnected ? Color.green : Color.orange)
                 .frame(width: 12, height: 12)
-            Text(viewModel.isRemoteConnected ? "已連接 Spotify（\(viewModel.remote.connectMethod)）" : "尚未連接 Spotify")
+            Text(viewModel.isRemoteConnected ? "已連接 Spotify" : "尚未連接 Spotify")
                 .font(.headline)
                 .foregroundStyle(viewModel.isRemoteConnected ? Color.green : Color.orange)
             Spacer()
@@ -165,7 +164,6 @@ struct ContentView: View {
     private var connectCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("連接 Spotify App").font(.headline)
-            Picker("開啟 App 使用的連接方式", selection: $preferredMethod) { Text("舊方法授權").tag("old"); Text("續期換證").tag("renewal") }.pickerStyle(.segmented).onChange(of: preferredMethod) { _, v in UserDefaults.standard.set(v, forKey: "preferredConnectMethod") }
             if viewModel.isRemoteConnected && !showClientIDField {
                 Button("重新連接") { clientIDInput = viewModel.remote.clientID; showClientIDField = true }
                     .buttonStyle(.bordered)
@@ -201,7 +199,6 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
-            Button("斷開舊連接並測試續期") { viewModel.testRefreshConnect() }
                 .buttonStyle(.bordered)
             Divider()
             if viewModel.isDemoMode {

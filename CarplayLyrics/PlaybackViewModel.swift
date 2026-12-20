@@ -12,7 +12,6 @@ final class PlaybackViewModel: ObservableObject {
     private var tickCount = 0
     private var pausedSince: Date?
     private var reconnectTask: Task<Void, Never>?
-    var renewalTestActive = false
     @Published private(set) var nowPlaying: NowPlaying?
     @Published private(set) var lines: [LyricLine] = []
     @Published private(set) var currentLineIndex: Int?
@@ -74,7 +73,7 @@ final class PlaybackViewModel: ObservableObject {
                 self.isRemoteConnected = connected
                 if connected {
                     self.reconnectTask?.cancel()
-                } else if !self.remote.clientID.isEmpty && !self.renewalTestActive {
+                } else if !self.remote.clientID.isEmpty {
                     // Auto-reconnect after a drop.
                     self.reconnectTask?.cancel()
                     self.reconnectTask = Task { @MainActor in
@@ -142,9 +141,8 @@ final class PlaybackViewModel: ObservableObject {
         }
     }
 
-    func testRefreshConnect() { renewalTestActive = true; reconnectTask?.cancel(); remote.testRefreshConnect(clientID: remote.clientID) }
     func connectRemote() {
-        if UserDefaults.standard.string(forKey: "preferredConnectMethod") == "renewal" { testRefreshConnect() } else { remote.connect(clientID: remote.clientID) }
+        remote.connect(clientID: remote.clientID)
     }
 
 

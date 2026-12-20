@@ -1,8 +1,5 @@
 import Foundation
 import SpotifyiOS
-import AuthenticationServices
-import CryptoKit
-import UIKit
 
 /// Talks directly to the Spotify app on this device through Spotify's
 /// official iOS SDK (App Remote). Player state (track + playback
@@ -17,8 +14,6 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
     var onConnectionChange: ((Bool) -> Void)?
 
     private(set) var isConnected = false
-    var connectMethod = "舊方法授權"
-    var authSession: ASWebAuthenticationSession?
     private var appRemote: SPTAppRemote?
     private var triedSavedToken = false
 
@@ -99,7 +94,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
     func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
         isConnected = true
         onConnectionChange?(true)
-        onStatus?("已連接 Spotify App（\(connectMethod)），等待播放狀態…")
+        onStatus?("已連接 Spotify App，等待播放狀態…")
         appRemote.playerAPI?.delegate = self
         appRemote.playerAPI?.subscribe(toPlayerState: { [weak self] _, error in
             if let error {
@@ -145,72 +140,3 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
 }
 
 
-extension SpotifyRemoteService: ASWebAuthenticationPresentationContextProviding {
-    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
-    }
-    func testRefreshConnect(clientID: String) {
-        appRemote?.disconnect()
-        isConnected = false
-        let trimmed = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { onStatus?("續期測試：請先填 Client ID"); return }
-        if let rt = UserDefaults.standard.string(forKey: "spotifyRefreshToken"), !rt.isEmpty {
-            onStatus?("續期測試：用續期鑰匙換新通行證…")
-            refreshToken(rt, clientID: trimmed)
-        } else {
-            onStatus?("續期測試：開啟授權…")
-            startPKCE(clientID: trimmed)
-        }
-    }
-    private func startPKCE(clientID: String) {
-        let verifier = (0..<64).map { _ in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~".randomElement()! }.reduce("") { $0 + String($1) }
-        UserDefaults.standard.set(verifier, forKey: "pkceVerifier")
-        let digest = SHA256.hash(data: Data(verifier.utf8))
-        let challenge = Data(digest).base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-        var c = URLComponents(string: "https://accounts.spotify.com/authorize")!
-        c.queryItems = [.init(name:"client_id",value:clientID),.init(name:"response_type",value:"code"),.init(name:"redirect_uri",value:Self.redirectURI),.init(name:"code_challenge_method",value:"S256"),.init(name:"code_challenge",value:challenge),.init(name:"scope",value:"app-remote-control streaming user-read-playback-state")]
-        let session = ASWebAuthenticationSession(url: c.url!, callbackURLScheme: "carplaylyrics") { [weak self] url, error in
-            guard let self else { return }
-            if let error { self.onStatus?("續期測試授權取消/失敗：\(error.localizedDescription)"); return }
-            guard let url, let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where:{$0.name=="code"})?.value else { self.onStatus?("續期測試：未取得授權碼"); return }
-            self.exchangeCode(code, clientID: clientID)
-        }
-        authSession = session
-        session.presentationContextProvider = self
-        session.prefersEphemeralWebBrowserSession = false
-        session.start()
-    }
-    private func exchangeCode(_ code: String, clientID: String) {
-        let verifier = UserDefaults.standard.string(forKey: "pkceVerifier") ?? ""
-        postToken(body: ["grant_type":"authorization_code","code":code,"redirect_uri":Self.redirectURI,"client_id":clientID,"code_verifier":verifier], clientID: clientID)
-    }
-    private func refreshToken(_ rt: String, clientID: String) {
-        postToken(body: ["grant_type":"refresh_token","refresh_token":rt,"client_id":clientID], clientID: clientID)
-    }
-    private func postToken(body: [String:String], clientID: String) {
-        var req = URLRequest(url: URL(string:"https://accounts.spotify.com/api/token")!)
-        req.httpMethod = "POST"
-        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        req.httpBody = body.map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters:.alphanumerics) ?? $0.value)" }.joined(separator:"&").data(using:.utf8)
-        URLSession.shared.dataTask(with: req) { [weak self] data, _, error in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                if let error { self.onStatus?("續期測試換證失敗：\(error.localizedDescription)"); return }
-                guard let data, let obj = try? JSONSerialization.jsonObject(with:data) as? [String:Any] else { self.onStatus?("續期測試換證失敗：回應無法解析"); return }
-                if let rt = obj["refresh_token"] as? String { UserDefaults.standard.set(rt, forKey:"spotifyRefreshToken") }
-                guard let token = obj["access_token"] as? String else { self.onStatus?("續期測試換證失敗：\(obj["error_description"] as? String ?? obj["error"] as? String ?? "未知")"); return }
-                self.connectMethod = "續期換證"
-                self.onStatus?("續期測試：已換新通行證，嘗試連接 Spotify…")
-                guard let redirectURL = URL(string: Self.redirectURI) else { return }
-                let config = SPTConfiguration(clientID: clientID, redirectURL: redirectURL)
-                config.playURI = ""
-                let remote = SPTAppRemote(configuration: config, logLevel: .error)
-                remote.delegate = self
-                self.appRemote = remote
-                self.triedSavedToken = false
-                remote.connectionParameters.accessToken = token
-                remote.connect()
-            }
-        }.resume()
-    }
-}
