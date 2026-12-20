@@ -17,6 +17,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
     var onConnectionChange: ((Bool) -> Void)?
 
     private(set) var isConnected = false
+    var connectMethod = "舊方法授權"
     private var appRemote: SPTAppRemote?
     private var triedSavedToken = false
 
@@ -97,7 +98,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
     func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
         isConnected = true
         onConnectionChange?(true)
-        onStatus?("已連接 Spotify App，等待播放狀態…")
+        onStatus?("已連接 Spotify App（\(connectMethod)），等待播放狀態…")
         appRemote.playerAPI?.delegate = self
         appRemote.playerAPI?.subscribe(toPlayerState: { [weak self] _, error in
             if let error {
@@ -196,6 +197,7 @@ extension SpotifyRemoteService: ASWebAuthenticationPresentationContextProviding 
                 guard let data, let obj = try? JSONSerialization.jsonObject(with:data) as? [String:Any] else { self.onStatus?("續期測試換證失敗：回應無法解析"); return }
                 if let rt = obj["refresh_token"] as? String { UserDefaults.standard.set(rt, forKey:"spotifyRefreshToken") }
                 guard let token = obj["access_token"] as? String else { self.onStatus?("續期測試換證失敗：\(obj["error_description"] as? String ?? obj["error"] as? String ?? "未知")"); return }
+                self.connectMethod = "續期換證"
                 self.onStatus?("續期測試：已換新通行證，嘗試連接 Spotify…")
                 guard let redirectURL = URL(string: Self.redirectURI) else { return }
                 let config = SPTConfiguration(clientID: clientID, redirectURL: redirectURL)
