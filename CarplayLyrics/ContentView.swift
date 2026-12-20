@@ -199,7 +199,6 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
-                .buttonStyle(.bordered)
             Divider()
             if viewModel.isDemoMode {
                 Button("停止示範") { Task { await viewModel.stopDemo() } }
