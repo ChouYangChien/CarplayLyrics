@@ -144,7 +144,7 @@ final class PlaybackViewModel: ObservableObject {
 
     func testRefreshConnect() { renewalTestActive = true; reconnectTask?.cancel(); remote.testRefreshConnect(clientID: remote.clientID) }
     func connectRemote() {
-        remote.connect(clientID: remote.clientID)
+        if UserDefaults.standard.string(forKey: "preferredConnectMethod") == "renewal" { testRefreshConnect() } else { remote.connect(clientID: remote.clientID) }
     }
 
 
