@@ -138,5 +138,3 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
         ))
     }
 }
-
-
