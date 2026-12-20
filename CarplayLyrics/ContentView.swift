@@ -49,7 +49,7 @@ struct ContentView: View {
             Circle()
                 .fill(viewModel.isRemoteConnected ? Color.green : Color.orange)
                 .frame(width: 12, height: 12)
-            Text(viewModel.isRemoteConnected ? "已連接 Spotify" : "尚未連接 Spotify")
+            Text(viewModel.isRemoteConnected ? "已連接 Spotify（\(viewModel.remote.connectMethod)）" : "尚未連接 Spotify")
                 .font(.headline)
                 .foregroundStyle(viewModel.isRemoteConnected ? Color.green : Color.orange)
             Spacer()
