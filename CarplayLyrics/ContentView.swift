@@ -165,8 +165,8 @@ struct ContentView: View {
     private var connectCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("連接 Spotify App").font(.headline)
+            Picker("開啟 App 使用的連接方式", selection: $preferredMethod) { Text("舊方法授權").tag("old"); Text("續期換證").tag("renewal") }.pickerStyle(.segmented).onChange(of: preferredMethod) { _, v in UserDefaults.standard.set(v, forKey: "preferredConnectMethod") }
             if viewModel.isRemoteConnected && !showClientIDField {
-                Picker("開啟 App 使用的連接方式", selection: $preferredMethod) { Text("舊方法授權").tag("old"); Text("續期換證").tag("renewal") }.pickerStyle(.segmented).onChange(of: preferredMethod) { _, v in UserDefaults.standard.set(v, forKey: "preferredConnectMethod") }
                 Button("重新連接") { clientIDInput = viewModel.remote.clientID; showClientIDField = true }
                     .buttonStyle(.bordered)
             }
