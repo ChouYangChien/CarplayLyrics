@@ -18,6 +18,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
 
     private(set) var isConnected = false
     var connectMethod = "舊方法授權"
+    var authSession: ASWebAuthenticationSession?
     private var appRemote: SPTAppRemote?
     private var triedSavedToken = false
 
@@ -174,6 +175,7 @@ extension SpotifyRemoteService: ASWebAuthenticationPresentationContextProviding 
             guard let url, let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where:{$0.name=="code"})?.value else { self.onStatus?("續期測試：未取得授權碼"); return }
             self.exchangeCode(code, clientID: clientID)
         }
+        authSession = session
         session.presentationContextProvider = self
         session.prefersEphemeralWebBrowserSession = false
         session.start()
