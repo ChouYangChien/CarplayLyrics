@@ -254,3 +254,4 @@ Text("歌詞時間校正").font(.subheadline)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 }
+// cleanup
