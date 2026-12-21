@@ -26,7 +26,7 @@ def _in_rounded(x, y, x0, y0, x1, y1, r):
 
 def pixel(x: int, y: int):
     # music note at left of middle line (left edges aligned at 260)
-    nx, ny, s = 139, 383, 1.533
+    nx, ny, s = 139, 413, 1.533
     if ((x - (nx + 35 * s)) / (35 * s)) ** 2 + ((y - (ny + 85 * s)) / (30 * s)) ** 2 <= 1:
         return GREEN
     if nx + 56 * s <= x < nx + 72 * s and ny <= y < ny + 88 * s:
