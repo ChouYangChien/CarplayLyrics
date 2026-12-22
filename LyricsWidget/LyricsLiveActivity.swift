@@ -111,8 +111,10 @@ struct LyricsLiveActivity: Widget {
 
     @ViewBuilder
     private func lyricLine(_ text: String, size: Double, opacity: Double, centered: Bool) -> some View {
-        if !text.isEmpty {
-            Text(text)
+        // Always render (blank when empty) so the card keeps a constant
+        // three-line height; otherwise CarPlay scales two-line states up.
+        if true {
+            Text(text.isEmpty ? " " : text)
                 .font(.system(size: size))
                 .foregroundStyle(.primary.opacity(opacity))
                 .lineLimit(2)
