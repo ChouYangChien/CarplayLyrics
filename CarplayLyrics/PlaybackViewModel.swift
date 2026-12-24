@@ -346,7 +346,7 @@ final class PlaybackViewModel: ObservableObject {
     private func updateKeepAlivePower() {
         if nowPlaying?.isPlaying == true {
             pausedSince = nil
-            if keepAliveEnabled { keepAlive.start() }
+            if keepAliveEnabled { keepAlive.ensurePlaying() }
             if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
             if locationKeepAliveEnabled { locationKeepAlive.start() }
         } else {

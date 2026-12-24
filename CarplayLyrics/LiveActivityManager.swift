@@ -53,7 +53,7 @@ final class LiveActivityManager {
             do {
                 activity = try Activity.request(
                     attributes: attributes,
-                    content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(60)),
+                    content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(60), relevanceScore: 100),
                     pushType: nil
                 )
                 lastTrackID = track.trackID
@@ -75,7 +75,7 @@ final class LiveActivityManager {
 
         lastState = state
         await activity?.update(
-            ActivityContent(state: state, staleDate: Date().addingTimeInterval(60))
+            ActivityContent(state: state, staleDate: Date().addingTimeInterval(60), relevanceScore: 100)
         )
     }
 
