@@ -230,12 +230,12 @@ struct ContentView: View {
             HStack {
 Text("歌詞時間校正").font(.subheadline)
                 Spacer()
-                Button("−") { viewModel.lyricOffset = max(-2, viewModel.lyricOffset - 0.1) }
+                Button("−") { viewModel.lyricOffset = max(-5, viewModel.lyricOffset - 0.5) }
                     .buttonStyle(.bordered)
                 Text(viewModel.lyricOffset > 0.05 ? String(format: "提早 %.1f 秒", viewModel.lyricOffset) : viewModel.lyricOffset < -0.05 ? String(format: "延後 %.1f 秒", -viewModel.lyricOffset) : "0.0 秒")
                     .font(.subheadline).monospacedDigit()
                     .frame(minWidth: 104)
-                Button("+") { viewModel.lyricOffset = min(2, viewModel.lyricOffset + 0.1) }
+                Button("+") { viewModel.lyricOffset = min(5, viewModel.lyricOffset + 0.5) }
                     .buttonStyle(.bordered)
             }
             Toggle("簡體歌詞轉繁體", isOn: $viewModel.convertToTraditional)
