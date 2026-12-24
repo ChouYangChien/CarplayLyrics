@@ -146,51 +146,13 @@ final class PlaybackViewModel: ObservableObject {
     }
 
 
-    /// Entry point for the Shortcuts "開始同步歌詞" action. Runs inside
-    /// a LiveActivityIntent, the only background context where
-    /// ActivityKit allows starting a Live Activity, so the activity
-    /// must be requested before perform() returns. If Spotify has not
-    /// delivered a track yet, start with a placeholder card right away
-    /// (proving the automation ran) and let polling replace it with
-    /// lyrics; then stay in perform() briefly while connecting.
-    func startFromShortcut() async {
-        start()
-        await setLiveActivityEnabled(true)
-        tick()
-        try? await Task.sleep(for: .seconds(1))
-        if !liveActivity.isActive, nowPlaying == nil {
-            let placeholder = NowPlaying(
-                trackID: "shortcut-placeholder",
-                title: "Carplay Lyrics",
-                artist: "",
-                album: "",
-                durationMs: 0,
-                progressMs: 0,
-                isPlaying: false,
-                sampledAt: Date()
-            )
-            let state = LyricsActivityAttributes.ContentState(
-                previousLine2: "",
-                previousLine: "",
-                currentLine: "♪ 正在連接 Spotify…",
-                nextLine: "",
-                nextLine2: "",
-                isPlaying: false,
-                fontSize: lyricFontSize,
-                centered: true,
-                lineIndex: -1
-            )
-            await liveActivity.show(track: placeholder, state: state)
-            liveActivityOn = liveActivity.isActive
-        }
-        // Keep perform() alive while the Spotify connection and first
-        // lyrics update land (background intents get ~30 s).
-        for _ in 0..<24 {
-            if nowPlaying != nil, liveActivity.isActive { break }
-            tick()
-            try? await Task.sleep(for: .milliseconds(500))
-        }
-        tick()
+    /// Entry point for the Shortcuts "停止同步歌詞" action, intended
+    /// for a Shortcuts automation "When CarPlay disconnects -> Stop
+    /// lyric sync". Ends the Live Activity and stops keep-alives and
+    /// polling so the app goes idle; iOS does not let an app quit
+    /// itself, but this is the power-equivalent of swipe-closing it.
+    func stopFromShortcut() async {
+        await setLiveActivityEnabled(false)
     }
 
     func handleRemoteURL(_ url: URL) {
