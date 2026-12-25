@@ -11,6 +11,9 @@ final class PlaybackViewModel: ObservableObject {
     var liveActivitiesEnabled: Bool { liveActivity.isSupported }
     private var tickCount = 0
     private var pausedSince: Date?
+    /// True after the "停止同步歌詞" shortcut ran: track-change events
+    /// must not revive keep-alives until the user opens the app again.
+    private var syncStopped = false
     private var reconnectTask: Task<Void, Never>?
     @Published private(set) var nowPlaying: NowPlaying?
     @Published private(set) var lines: [LyricLine] = []
@@ -152,6 +155,7 @@ final class PlaybackViewModel: ObservableObject {
     /// polling so the app goes idle; iOS does not let an app quit
     /// itself, but this is the power-equivalent of swipe-closing it.
     func stopFromShortcut() async {
+        syncStopped = true
         await setLiveActivityEnabled(false)
     }
 
@@ -200,6 +204,7 @@ final class PlaybackViewModel: ObservableObject {
     // MARK: Lifecycle
 
     func start() {
+        syncStopped = false
         UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
         if keepAliveEnabled { keepAlive.start() }
         if bluetoothKeepAliveEnabled { bluetoothKeepAlive.start() }
@@ -344,6 +349,12 @@ final class PlaybackViewModel: ObservableObject {
     /// Power saving: keep-alives run only while playing; after 60s
     /// paused they stop, and resume automatically on playback.
     private func updateKeepAlivePower() {
+        if syncStopped {
+            keepAlive.stop()
+            bluetoothKeepAlive.stop()
+            locationKeepAlive.stop()
+            return
+        }
         if nowPlaying?.isPlaying == true {
             pausedSince = nil
             if keepAliveEnabled { keepAlive.ensurePlaying() }
