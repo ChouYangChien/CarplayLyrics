@@ -124,3 +124,5 @@ struct LyricsLiveActivity: Widget {
         }
     }
 }
+
+// Build retrigger after queue cancellation (v88).
