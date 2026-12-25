@@ -30,6 +30,16 @@ final class LiveActivityManager {
     func show(track: NowPlaying, state: LyricsActivityAttributes.ContentState) async {
         guard isSupported, userEnabled else { return }
 
+        // If the system marked our activity stale/ended, drop the
+        // reference so it gets recreated below instead of updating a
+        // dead activity forever (CarPlay card frozen while the app
+        // preview keeps updating). A user swipe-dismiss sets
+        // userEnabled=false first, so this does not resurrect that.
+        if let activity, activity.activityState != .active {
+            self.activity = nil
+            lastState = nil
+        }
+
         // If the app process was relaunched (e.g. by the Shortcuts
         // automation) while a Live Activity is already running, adopt
         // that activity instead of requesting a second one; the
