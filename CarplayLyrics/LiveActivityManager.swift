@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import UIKit
 
 /// Owns the single lyrics Live Activity. The same activity renders on the
 /// Lock Screen / Dynamic Island, and on iOS 26 the system also presents it
@@ -15,6 +16,9 @@ final class LiveActivityManager {
     private(set) var userEnabled = true
     var onStateChange: ((Bool) -> Void)?
     var forceNextUpdate = false
+    /// True while we end the activity ourselves (recreate path), so the
+    /// state observer does not mistake it for a user swipe-dismiss.
+    private var endingOurselves = false
     var isActive: Bool { activity?.activityState == .active }
 
     var isSupported: Bool {
@@ -35,7 +39,12 @@ final class LiveActivityManager {
         // dead activity forever (CarPlay card frozen while the app
         // preview keeps updating). A user swipe-dismiss sets
         // userEnabled=false first, so this does not resurrect that.
-        if let activity, activity.activityState != .active {
+        // Only recreate in the foreground: requesting a new activity
+        // while locked/background can be refused, which would leave
+        // no card at all. In the background keep updating the stale
+        // activity instead.
+        if let activity, activity.activityState != .active,
+           UIApplication.shared.applicationState == .active {
             self.activity = nil
             lastState = nil
         }
@@ -90,6 +99,8 @@ final class LiveActivityManager {
     }
 
     func end() async {
+        endingOurselves = true
+        defer { endingOurselves = false }
         // End every running activity, including one this process did
         // not create (see adoption in show()).
         for running in Activity<LyricsActivityAttributes>.activities {
@@ -131,7 +142,7 @@ final class LiveActivityManager {
                 if state == .dismissed || state == .ended {
                     self.activity = nil
                     self.lastState = nil
-                    self.userEnabled = false
+                    if !self.endingOurselves { self.userEnabled = false }
                     self.onStateChange?(false)
                 } else if state == .active {
                     self.onStateChange?(true)
