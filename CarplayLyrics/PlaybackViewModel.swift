@@ -13,7 +13,9 @@ final class PlaybackViewModel: ObservableObject {
     private var pausedSince: Date?
     /// True after the "停止同步歌詞" shortcut ran: track-change events
     /// must not revive keep-alives until the user opens the app again.
-    private var syncStopped = false
+    private var syncStopped = UserDefaults.standard.bool(forKey: "syncStopped") {
+        didSet { UserDefaults.standard.set(syncStopped, forKey: "syncStopped") }
+    }
     private var reconnectTask: Task<Void, Never>?
     @Published private(set) var nowPlaying: NowPlaying?
     @Published private(set) var lines: [LyricLine] = []
@@ -81,7 +83,7 @@ final class PlaybackViewModel: ObservableObject {
                     self.reconnectTask?.cancel()
                     self.reconnectTask = Task { @MainActor in
                         try? await Task.sleep(nanoseconds: 5_000_000_000)
-                        guard !Task.isCancelled, !self.isRemoteConnected else { return }
+                        guard !Task.isCancelled, !self.isRemoteConnected, !self.syncStopped else { return }
                         self.connectRemote()
                     }
                 }
@@ -89,6 +91,16 @@ final class PlaybackViewModel: ObservableObject {
         }
         liveActivity.onStateChange = { [weak self] on in
             Task { @MainActor in self?.liveActivityOn = on }
+        }
+        liveActivity.onUserDismiss = { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.syncStopped = true
+                self.keepAlive.stop()
+                self.bluetoothKeepAlive.stop()
+                self.locationKeepAlive.stop()
+                self.stop()
+            }
         }
         lyricsCentered = true // fixed center alignment
         // When the user swipes the app away while it is still running
@@ -115,6 +127,7 @@ final class PlaybackViewModel: ObservableObject {
     }
 
     func setLiveActivityEnabled(_ enabled: Bool) async {
+        if enabled { syncStopped = false } else { syncStopped = true }
         await liveActivity.setUserEnabled(enabled)
         if enabled {
             tick()
@@ -125,6 +138,7 @@ final class PlaybackViewModel: ObservableObject {
             keepAlive.stop()
             bluetoothKeepAlive.stop()
             locationKeepAlive.stop()
+            remote.disconnect()
             stop()
         }
         liveActivityOn = liveActivity.isActive
@@ -133,12 +147,16 @@ final class PlaybackViewModel: ObservableObject {
     /// Manual resync: re-read playback state from Spotify and refetch
     /// lyrics for the current track, then update the Live Activity.
     func forceResync() async {
+        guard !syncStopped else { return }
+        if pollTask == nil { start() }
         statusMessage = "正在強制同步…"
         liveActivity.forceNextUpdate = true
         remote.refresh()
         if let track = nowPlaying {
             await lyricsService.clearCache(for: track.trackID)
-            lines = await lyricsService.lyrics(for: track)
+            let fetched = await lyricsService.lyrics(for: track)
+            guard nowPlaying?.trackID == track.trackID else { return }
+            lines = fetched
             currentLineIndex = nil
             tick()
         }
@@ -304,6 +322,7 @@ final class PlaybackViewModel: ObservableObject {
     }
 
     private func apply(_ track: NowPlaying?) async {
+        guard !syncStopped else { return }
         guard let track else {
             if nowPlaying != nil {
                 nowPlaying = nil
@@ -322,7 +341,9 @@ final class PlaybackViewModel: ObservableObject {
         if trackChanged {
             lines = []
             currentLineIndex = nil
-            lines = await lyricsService.lyrics(for: track)
+            let fetched = await lyricsService.lyrics(for: track)
+            guard nowPlaying?.trackID == track.trackID else { return }
+            lines = fetched
             if lines.isEmpty {
                 statusMessage = "歌詞載入中，自動重試中"
                 Task { @MainActor in
@@ -415,7 +436,7 @@ final class PlaybackViewModel: ObservableObject {
         // Heartbeat: force an update every ~5 s even if the line did
         // not change, so a system-queued Live Activity update gets
         // flushed instead of waiting for Notification Center.
-        if tickCount % 25 == 0 { liveActivity.forceNextUpdate = true }
+        if tickCount % 25 == 0, UIApplication.shared.applicationState == .active { liveActivity.forceNextUpdate = true }
         Task { await liveActivity.show(track: track, state: state) }
     }
 }

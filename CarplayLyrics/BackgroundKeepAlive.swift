@@ -34,6 +34,7 @@ final class BackgroundKeepAlive {
                     guard let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                           AVAudioSession.InterruptionType(rawValue: type) == .ended
                     else { return }
+                    guard !UserDefaults.standard.bool(forKey: "syncStopped") else { return }
                     self?.player = nil
                     self?.start()
                 }

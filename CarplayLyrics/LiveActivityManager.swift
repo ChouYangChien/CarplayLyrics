@@ -15,6 +15,7 @@ final class LiveActivityManager {
     /// ticks must not recreate it until they press 開啟.
     private(set) var userEnabled = true
     var onStateChange: ((Bool) -> Void)?
+    var onUserDismiss: (() -> Void)?
     var forceNextUpdate = false
     /// True while we end the activity ourselves (recreate path), so the
     /// state observer does not mistake it for a user swipe-dismiss.
@@ -142,7 +143,10 @@ final class LiveActivityManager {
                 if state == .dismissed || state == .ended {
                     self.activity = nil
                     self.lastState = nil
-                    if !self.endingOurselves { self.userEnabled = false }
+                    if !self.endingOurselves {
+                        self.userEnabled = false
+                        self.onUserDismiss?()
+                    }
                     self.onStateChange?(false)
                 } else if state == .active {
                     self.onStateChange?(true)

@@ -19,6 +19,11 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
 
     static let redirectURI = "carplaylyrics://callback"
 
+    func disconnect() {
+        appRemote?.disconnect()
+        isConnected = false
+    }
+
     var clientID: String {
         get { UserDefaults.standard.string(forKey: "spotifyClientID") ?? "" }
         set { UserDefaults.standard.set(newValue, forKey: "spotifyClientID") }
