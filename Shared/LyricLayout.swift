@@ -82,3 +82,40 @@ struct CurrentLyricText: View {
             .fixedSize(horizontal: lines < 3, vertical: true)
     }
 }
+
+/// The three-line lyric card shared by the Live Activity and the
+/// in-app preview. Same view, same padding, same line limits.
+struct LyricsCardView: View {
+    let previousLine: String
+    let currentLine: String
+    let nextLine: String
+    let fontSize: Double
+    let centered: Bool
+    let lineIndex: Int
+
+    var body: some View {
+        let faded = LyricLayout.isSuperLong(currentLine, fontSize: fontSize)
+        VStack(alignment: centered ? .center : .leading, spacing: 4) {
+            sideLine(previousLine, opacity: faded ? 0.25 : 0.65)
+            CurrentLyricText(text: currentLine, fontSize: fontSize, centered: centered)
+                .id("current-\(lineIndex)")
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            sideLine(nextLine, opacity: faded ? 0.3 : 0.8)
+        }
+        .animation(.easeInOut(duration: 0.45), value: lineIndex)
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 34)
+        .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    private func sideLine(_ text: String, opacity: Double) -> some View {
+        Text(text.isEmpty ? " " : text)
+            .font(.system(size: fontSize * 0.68))
+            .foregroundStyle(.primary.opacity(opacity))
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+            .multilineTextAlignment(centered ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+    }
+}

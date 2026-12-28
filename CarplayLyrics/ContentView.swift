@@ -107,7 +107,105 @@ struct ContentView: View {
     private var previewCard: some View {
         VStack(spacing: 10) {
             lyricsPreview
-            Text("預覽：與 CarPlay 即時動態相同畫面")
+            Text("預覽：與鎖定畫面即時動態相同排版（CarPlay 依車機尺寸略有差異）")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var lyricsPreview: some View {
+        // Same card view as the Live Activity, at Lock Screen card
+        // proportions (full width, fixed height, black background).
+        LyricsCardView(
+            previousLine: viewModel.previousLine,
+            currentLine: viewModel.nowPlaying == nil ? "還沒有歌曲" : viewModel.currentLine,
+            nextLine: viewModel.nextLine,
+            fontSize: viewModel.lyricFontSize,
+            centered: viewModel.lyricsCentered,
+            lineIndex: viewModel.currentLineIndex ?? -1
+        )
+        .frame(maxWidth: .infinity, minHeight: 170, alignment: .center)
+        .background(Color.black, in: RoundedRectangle(cornerRadius: 24))
+        .foregroundStyle(.white)
+        .overlay(alignment: .bottomTrailing) {
+            Button {
+                Task { await viewModel.forceResync() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.caption2)
+                    .padding(4)
+                    .background(.thinMaterial, in: Circle())
+            }
+            .padding(6)
+        }
+    }
+
+    // MARK: Connection banner
+
+    private var connectionBanner: some View {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(viewModel.isRemoteConnected ? Color.green : Color.orange)
+                .frame(width: 12, height: 12)
+            Text(viewModel.isRemoteConnected ? "已連接 Spotify" : "尚未連接 Spotify")
+                .font(.headline)
+                .foregroundStyle(viewModel.isRemoteConnected ? Color.green : Color.orange)
+            Spacer()
+            if viewModel.isRemoteConnected {
+                Text(viewModel.nowPlaying?.isPlaying == true ? "播放中" : "已暫停")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding()
+        .background(
+            (viewModel.isRemoteConnected ? Color.green : Color.orange).opacity(0.15),
+            in: RoundedRectangle(cornerRadius: 16)
+        )
+    }
+
+    // MARK: Live Activity status
+
+    private var liveActivityCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("即時動態").font(.headline)
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(viewModel.liveActivityOn ? Color.green : Color.red)
+                    .frame(width: 12, height: 12)
+                Text(viewModel.liveActivitiesEnabled
+                     ? (viewModel.liveActivityOn ? "即時動態顯示中" : "即時動態已關閉")
+                     : "即時動態權限未開啟")
+                    .foregroundStyle(viewModel.liveActivityOn ? Color.green : Color.red)
+                Spacer()
+                if viewModel.liveActivityOn {
+                    Button("關閉") { Task { await viewModel.setLiveActivityEnabled(false) } }
+                        .buttonStyle(.bordered)
+                        .frame(width: 110)
+                } else {
+                    Button("開啟") { Task { await viewModel.setLiveActivityEnabled(true) } }
+                        .buttonStyle(.borderedProminent)
+                        .frame(width: 110)
+                        .disabled(!viewModel.liveActivitiesEnabled)
+                }
+            }
+            if !viewModel.liveActivitiesEnabled {
+                Text("請到「設定 → Carplay Lyrics → 即時動態」開啟，並開啟「更頻繁的更新」，歌詞才能持續更新。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    // MARK: Preview — identical layout to the CarPlay Live Activity
+
+    private var previewCard: some View {
+        VStack(spacing: 10) {
+            lyricsPreview
+            Text("預覽：與鎖定畫面即時動態相同排版（CarPlay 依車機尺寸略有差異）")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

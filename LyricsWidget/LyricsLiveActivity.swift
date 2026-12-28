@@ -13,39 +13,25 @@ struct LyricsLiveActivity: Widget {
             // Lock Screen, StandBy, and CarPlay Dashboard:
             // five lyric lines, no title/artist, no progress bar.
             let state = context.state
-            if activityFamily == .small {
-                // CarPlay Dashboard / small family: three centered lines.
-                VStack(spacing: 4) {
-                    lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: LyricLayout.isSuperLong(state.currentLine, fontSize: state.fontSize) ? 0.25 : 0.65, centered: true)
-                    currentLine(state, centered: true)
-                    lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: LyricLayout.isSuperLong(state.currentLine, fontSize: state.fontSize) ? 0.3 : 0.8, centered: true)
-                }
-                .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-            } else {
-            let alignment: HorizontalAlignment = state.centered ? .center : .leading
-            VStack(alignment: alignment, spacing: 4) {
-                // Keyed by line index so each change animates upward
-                // instead of replacing the whole view at once.
-                lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: LyricLayout.isSuperLong(state.currentLine, fontSize: state.fontSize) ? 0.25 : 0.65, centered: state.centered)
-                currentLine(state, centered: state.centered)
-                lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: LyricLayout.isSuperLong(state.currentLine, fontSize: state.fontSize) ? 0.3 : 0.8, centered: state.centered)
-            }
-            .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 34)
+            LyricsCardView(
+                previousLine: state.previousLine,
+                currentLine: state.currentLine,
+                nextLine: state.nextLine,
+                fontSize: state.fontSize,
+                centered: activityFamily == .small ? true : state.centered,
+                lineIndex: state.lineIndex
+            )
             .overlay(alignment: .bottomTrailing) {
-                Button(intent: SyncLyricsIntent()) {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.caption2)
-                        .padding(4)
-                        .background(.thinMaterial, in: Circle())
+                if activityFamily != .small {
+                    Button(intent: SyncLyricsIntent()) {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.caption2)
+                            .padding(4)
+                            .background(.thinMaterial, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(6)
                 }
-                .buttonStyle(.plain)
-                .padding(6)
-            }
             }
             // No custom tint: use the system default Live Activity colors.
         } dynamicIsland: { context in
