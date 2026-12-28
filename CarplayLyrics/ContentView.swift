@@ -118,14 +118,9 @@ struct ContentView: View {
         let size = viewModel.lyricFontSize
         return VStack(alignment: centered ? .center : .leading, spacing: 4) {
             previewLine(viewModel.previousLine, size: size * 0.68, opacity: 0.65)
-            Text(viewModel.nowPlaying == nil ? "還沒有歌曲" : viewModel.currentLine)
+            CurrentLyricText(text: viewModel.nowPlaying == nil ? "還沒有歌曲" : viewModel.currentLine, fontSize: size, centered: centered)
                 .id("current-\(viewModel.currentLineIndex ?? -1)")
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-                .font(.system(size: size * (viewModel.currentLine.count > 42 ? 0.7 : viewModel.currentLine.count > 30 ? 0.8 : viewModel.currentLine.count > 22 ? 0.9 : 1), weight: .bold))
-                .lineLimit(2)
-                .minimumScaleFactor(0.35)
-                .multilineTextAlignment(centered ? .center : .leading)
-                .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             previewLine(viewModel.nextLine, size: size * 0.68, opacity: 0.8)
         }
         .animation(.easeInOut(duration: 0.45), value: viewModel.currentLineIndex)

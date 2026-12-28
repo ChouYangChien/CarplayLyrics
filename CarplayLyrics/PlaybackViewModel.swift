@@ -185,8 +185,6 @@ final class PlaybackViewModel: ObservableObject {
 
     private var pollTask: Task<Void, Never>?
     private var clockTask: Task<Void, Never>?
-    private var lyricsRetryTask: Task<Void, Never>?
-    private var isFetchingLyrics = false
     private var demoStartedAt: Date?
 
     var currentLine: String {
@@ -260,11 +258,8 @@ final class PlaybackViewModel: ObservableObject {
     func stop() {
         pollTask?.cancel()
         clockTask?.cancel()
-        lyricsRetryTask?.cancel()
         pollTask = nil
         clockTask = nil
-        lyricsRetryTask = nil
-        isFetchingLyrics = false
     }
 
 
@@ -279,7 +274,10 @@ final class PlaybackViewModel: ObservableObject {
             LyricLine(startTime: 8, text: "鎖定手機，看看即時動態"),
             LyricLine(startTime: 12, text: "接上 CarPlay，它會出現在儀表板上"),
             LyricLine(startTime: 16, text: "連接 Spotify 後就會換成你正在聽的歌"),
-            LyricLine(startTime: 21, text: "♪"),
+            LyricLine(startTime: 21, text: "多想把你藏在（誰能把我藏在）笑裡的酒窩，還沒看夠就天亮了"),
+            LyricLine(startTime: 26, text: "I was running through the midnight city lights trying to find a reason to stay another night"),
+            LyricLine(startTime: 32, text: "中英混排 testing 一二三，這是一句很長很長的歌詞用來驗證排版是否完整顯示"),
+            LyricLine(startTime: 38, text: "♪"),
         ]
         statusMessage = "示範模式播放中"
     }
@@ -309,7 +307,7 @@ final class PlaybackViewModel: ObservableObject {
     private func pollDemo() {
         guard let started = demoStartedAt else { return }
         let elapsed = Date().timeIntervalSince(started)
-        let duration: Double = 26
+        let duration: Double = 43
         if elapsed >= duration {
             demoStartedAt = Date() // loop the demo
             return
@@ -329,9 +327,6 @@ final class PlaybackViewModel: ObservableObject {
     private func apply(_ track: NowPlaying?) async {
         guard !syncStopped else { return }
         guard let track else {
-            lyricsRetryTask?.cancel()
-            lyricsRetryTask = nil
-            isFetchingLyrics = false
             if nowPlaying != nil {
                 nowPlaying = nil
                 lines = []
@@ -347,30 +342,25 @@ final class PlaybackViewModel: ObservableObject {
         statusMessage = track.isPlaying ? "播放中" : "已暫停"
 
         if trackChanged {
-            lyricsRetryTask?.cancel()
-            lyricsRetryTask = nil
-            isFetchingLyrics = true
             lines = []
             currentLineIndex = nil
             let fetched = await lyricsService.lyrics(for: track)
             guard nowPlaying?.trackID == track.trackID else { return }
-            isFetchingLyrics = false
             lines = fetched
             if lines.isEmpty {
                 statusMessage = "歌詞載入中，自動重試中"
-                lyricsRetryTask = Task { @MainActor in
+                Task { @MainActor in
                     for delay in [3.0, 8.0, 15.0] {
                         try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
-                        guard !Task.isCancelled, self.nowPlaying?.trackID == track.trackID, self.lines.isEmpty else { return }
+                        guard self.nowPlaying?.trackID == track.trackID, self.lines.isEmpty else { return }
                         self.lines = await self.lyricsService.lyrics(for: track)
-                        guard !Task.isCancelled else { return }
                         if !self.lines.isEmpty {
                             self.statusMessage = track.isPlaying ? "播放中" : "已暫停"
                             self.tick()
                             return
                         }
                     }
-                    if !Task.isCancelled, self.nowPlaying?.trackID == track.trackID, self.lines.isEmpty {
+                    if self.nowPlaying?.trackID == track.trackID, self.lines.isEmpty {
                         self.statusMessage = "這首歌找不到同步歌詞"
                         self.tick()
                     }
@@ -409,35 +399,15 @@ final class PlaybackViewModel: ObservableObject {
     private func tick() {
         tickCount += 1
         updateKeepAlivePower()
-        if tickCount % 5 == 0 {
+        if tickCount % 25 == 0 {
             let time = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
             // 播放／暫停狀態已顯示在上方連接列，診斷區不重複顯示；
             // 連接錯誤、歌詞載入等其他訊息仍保留。
             let detail = (statusMessage == "播放中" || statusMessage == "已暫停")
                 ? "" : "\(statusMessage)\n"
-            let sentText = liveActivity.lastSentLineIndex.map { "#\($0)" } ?? "—"
-            let sysText = liveActivity.systemLineIndex.map { "#\($0)" } ?? "—"
-            let durationText = liveActivity.lastUpdateDurationMs.map { "\($0)ms" } ?? "—"
-            let spotifyText: String = {
-                guard let last = remote.lastStateAt else { return "尚未收到" }
-                return "\(Int(Date().timeIntervalSince(last)))秒前"
-            }()
-            let audioState = keepAliveEnabled ? (keepAlive.isPlaying ? "運行中" : "未運行") : "關閉"
-            let btState = bluetoothKeepAliveEnabled ? "開啟" : "關閉"
-            let locState = locationKeepAliveEnabled
-                ? (locationKeepAlive.isUpdating ? "更新中(\(locationKeepAlive.authorizationStatusLabel))" : "待啟動(\(locationKeepAlive.authorizationStatusLabel))")
-                : "關閉"
-            diagnostics = """
-            \(detail)即時動態：\(liveActivity.activityStateLabel) · 已送 \(sentText) / 系統 \(sysText) · 更新 \(liveActivity.updateCount) 次（\(durationText)）
-            Spotify 回報：\(spotifyText)
-            保活：音訊\(audioState)・藍牙\(btState)・定位\(locState)
-            最後更新 \(time)
-            """
+            diagnostics = "\(detail)背景狀態：鎖定保持\(keepAliveEnabled ? "開啟" : "關閉")・藍牙\(bluetoothKeepAliveEnabled ? "開啟" : "關閉")・定位\(locationKeepAliveEnabled ? "開啟" : "關閉")\n最後更新 \(time)"
         }
         guard let track = nowPlaying else { return }
-        // Avoid spending an Activity.update() on a blank "♪" frame while
-        // fetching lyrics for a newly switched track.
-        if isFetchingLyrics && liveActivity.isActive { return }
         let position = positionSeconds + lyricOffset
         // Intro: hold on the first line. Outro: hold on the last line.
         var index = LRCParser.currentIndex(in: lines, at: position)
