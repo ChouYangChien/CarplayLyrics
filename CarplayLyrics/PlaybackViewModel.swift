@@ -433,10 +433,6 @@ final class PlaybackViewModel: ObservableObject {
             centered: lyricsCentered,
             lineIndex: currentLineIndex ?? -1
         )
-        // Heartbeat: force an update every ~5 s even if the line did
-        // not change, so a system-queued Live Activity update gets
-        // flushed instead of waiting for Notification Center.
-        if tickCount % 25 == 0, UIApplication.shared.applicationState == .active { liveActivity.forceNextUpdate = true }
         Task { await liveActivity.show(track: track, state: state) }
     }
 }

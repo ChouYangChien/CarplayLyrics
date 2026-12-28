@@ -16,9 +16,13 @@ struct LyricsLiveActivity: Widget {
             if activityFamily == .small {
                 // CarPlay Dashboard / small family: three centered lines.
                 VStack(spacing: 4) {
-                    lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: true)
+                    if !isSuperLong(state) {
+                        lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: true)
+                    }
                     currentLine(state, centered: true)
-                    lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: true)
+                    if !isSuperLong(state) {
+                        lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: true)
+                    }
                 }
                 .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
                 .padding(.horizontal, 16)
@@ -28,9 +32,13 @@ struct LyricsLiveActivity: Widget {
             VStack(alignment: alignment, spacing: 4) {
                 // Keyed by line index so each change animates upward
                 // instead of replacing the whole view at once.
-                lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: state.centered)
+                if !isSuperLong(state) {
+                    lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: state.centered)
+                }
                 currentLine(state, centered: state.centered)
-                lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: state.centered)
+                if !isSuperLong(state) {
+                    lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: state.centered)
+                }
             }
             .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
             .padding(.horizontal, 16)
@@ -101,6 +109,11 @@ struct LyricsLiveActivity: Widget {
     /// shrinking until unreadable or truncating with an ellipsis.
     /// Width is estimated by character weight (CJK = 1, ASCII = 0.55)
     /// against the card capacity at the chosen font size.
+    private func isSuperLong(_ state: LyricsActivityAttributes.ContentState) -> Bool {
+        let weight = state.currentLine.reduce(0.0) { $0 + ($1.isASCII ? 0.55 : 1.0) }
+        return weight > 430.0 / (state.fontSize * 0.7) * 2
+    }
+
     @ViewBuilder
     private func currentLine(_ state: LyricsActivityAttributes.ContentState, centered: Bool) -> some View {
         let weight = state.currentLine.reduce(0.0) { $0 + ($1.isASCII ? 0.55 : 1.0) }
@@ -109,7 +122,7 @@ struct LyricsLiveActivity: Widget {
             .id("current-\(state.lineIndex)")
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .font(.system(size: state.fontSize, weight: .bold))
-            .lineLimit(weight > capacityAt70 ? 2 : 1)
+            .lineLimit(weight > capacityAt70 * 2 ? 3 : weight > capacityAt70 ? 2 : 1)
             .minimumScaleFactor(0.7)
             .multilineTextAlignment(centered ? .center : .leading)
             .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)

@@ -20,6 +20,8 @@ final class LiveActivityManager {
     /// True while we end the activity ourselves (recreate path), so the
     /// state observer does not mistake it for a user swipe-dismiss.
     private var endingOurselves = false
+    private var updateInFlight = false
+    private var pendingState: LyricsActivityAttributes.ContentState?
     var isActive: Bool { activity?.activityState == .active }
 
     var isSupported: Bool {
@@ -73,7 +75,7 @@ final class LiveActivityManager {
             do {
                 activity = try Activity.request(
                     attributes: attributes,
-                    content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(60), relevanceScore: 100),
+                    content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(300), relevanceScore: 100),
                     pushType: nil
                 )
                 lastTrackID = track.trackID
@@ -93,10 +95,33 @@ final class LiveActivityManager {
         guard state != lastState || forceNextUpdate else { return }
         forceNextUpdate = false
 
-        lastState = state
-        await activity?.update(
-            ActivityContent(state: state, staleDate: Date().addingTimeInterval(60), relevanceScore: 100)
-        )
+        // Serialize + coalesce: one update in flight at a time; newer
+        // states arriving meanwhile replace the pending one. After
+        // sending, verify the system actually holds this state and
+        // resend if it was dropped/queued, instead of assuming success.
+        if updateInFlight {
+            pendingState = state
+            return
+        }
+        updateInFlight = true
+        defer { updateInFlight = false }
+        var toSend: LyricsActivityAttributes.ContentState? = state
+        while let current = toSend {
+            pendingState = nil
+            await activity?.update(
+                ActivityContent(state: current, staleDate: Date().addingTimeInterval(300), relevanceScore: 100)
+            )
+            lastState = current
+            if pendingState == nil, activity?.content.state != current {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                if pendingState == nil, activity?.content.state != current {
+                    await activity?.update(
+                        ActivityContent(state: current, staleDate: Date().addingTimeInterval(300), relevanceScore: 100)
+                    )
+                }
+            }
+            toSend = pendingState
+        }
     }
 
     func end() async {
