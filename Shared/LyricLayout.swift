@@ -75,6 +75,10 @@ struct CurrentLyricText: View {
             .lineLimit(lines)
             .minimumScaleFactor(minScale)
             .multilineTextAlignment(centered ? .center : .leading)
-            .fixedSize(horizontal: false, vertical: true)
+            // Fixed horizontal size on the first three tiers so
+            // ViewThatFits measures the ideal (untruncated) width;
+            // otherwise a truncating Text always "fits" and the
+            // first tier wins with an ellipsis.
+            .fixedSize(horizontal: lines < 3, vertical: true)
     }
 }
