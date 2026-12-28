@@ -17,14 +17,7 @@ struct LyricsLiveActivity: Widget {
                 // CarPlay Dashboard / small family: three centered lines.
                 VStack(spacing: 4) {
                     lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: true)
-                    Text(state.currentLine)
-                        .id("current-\(state.lineIndex)")
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .font(.system(size: state.fontSize * (state.currentLine.count > 42 ? 0.85 : state.currentLine.count > 30 ? 0.9 : state.currentLine.count > 22 ? 0.95 : 1), weight: .bold))
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.5)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                    currentLine(state, centered: true)
                     lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: true)
                 }
                 .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
@@ -36,14 +29,7 @@ struct LyricsLiveActivity: Widget {
                 // Keyed by line index so each change animates upward
                 // instead of replacing the whole view at once.
                 lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: state.centered)
-                Text(state.currentLine)
-                    .id("current-\(state.lineIndex)")
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .font(.system(size: state.fontSize * (state.currentLine.count > 42 ? 0.85 : state.currentLine.count > 30 ? 0.9 : state.currentLine.count > 22 ? 0.95 : 1), weight: .bold))
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.5)
-                    .multilineTextAlignment(state.centered ? .center : .leading)
-                    .frame(maxWidth: .infinity, alignment: state.centered ? .center : .leading)
+                currentLine(state, centered: state.centered)
                 lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: state.centered)
             }
             .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
@@ -107,6 +93,26 @@ struct LyricsLiveActivity: Widget {
             }
         }
         .supplementalActivityFamilies([.small])
+    }
+
+
+    /// Current line: shrink to fit one line, but no smaller than 70%;
+    /// lines too long even at 70% wrap to two lines instead of
+    /// shrinking until unreadable or truncating with an ellipsis.
+    /// Width is estimated by character weight (CJK = 1, ASCII = 0.55)
+    /// against the card capacity at the chosen font size.
+    @ViewBuilder
+    private func currentLine(_ state: LyricsActivityAttributes.ContentState, centered: Bool) -> some View {
+        let weight = state.currentLine.reduce(0.0) { $0 + ($1.isASCII ? 0.55 : 1.0) }
+        let capacityAt70 = 430.0 / (state.fontSize * 0.7)
+        Text(state.currentLine)
+            .id("current-\(state.lineIndex)")
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .font(.system(size: state.fontSize, weight: .bold))
+            .lineLimit(weight > capacityAt70 ? 2 : 1)
+            .minimumScaleFactor(0.7)
+            .multilineTextAlignment(centered ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     }
 
     @ViewBuilder
