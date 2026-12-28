@@ -1,5 +1,6 @@
 import Foundation
 import SpotifyiOS
+import UIKit
 
 /// Talks directly to the Spotify app on this device through Spotify's
 /// official iOS SDK (App Remote). Player state (track + playback
@@ -14,6 +15,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
     var onConnectionChange: ((Bool) -> Void)?
 
     private(set) var isConnected = false
+    private(set) var lastStateAt: Date?
     private var appRemote: SPTAppRemote?
     private var triedSavedToken = false
 
@@ -50,9 +52,18 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
             remote.connectionParameters.accessToken = token
             onStatus?("正在連接 Spotify App…")
             remote.connect()
-        } else {
+        } else if canAuthorizeInForeground() {
             authorize(remote)
+        } else {
+            onStatus?("需要回到前景開啟 Spotify 完成授權")
         }
+    }
+
+    private func canAuthorizeInForeground() -> Bool {
+        if Thread.isMainThread {
+            return MainActor.assumeIsolated { UIApplication.shared.applicationState == .active }
+        }
+        return false
     }
 
     private func authorize(_ remote: SPTAppRemote) {
@@ -111,8 +122,10 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
     func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
         isConnected = false
         onConnectionChange?(false)
-        if triedSavedToken {
-            // Saved token expired: fall back to full authorization once.
+        if triedSavedToken && canAuthorizeInForeground() {
+            // Saved token expired: fall back to full authorization once
+            // while in the foreground; background failures may be transient
+            // IPC errors and cannot complete an app-switch authorization.
             triedSavedToken = false
             UserDefaults.standard.removeObject(forKey: "spotifyRemoteToken")
             authorize(appRemote)
@@ -130,6 +143,8 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
     // MARK: SPTAppRemotePlayerStateDelegate
 
     func playerStateDidChange(_ playerState: SPTAppRemotePlayerState) {
+        let now = Date()
+        lastStateAt = now
         let track = playerState.track
         onTrack?(NowPlaying(
             trackID: track.uri,
@@ -139,7 +154,7 @@ final class SpotifyRemoteService: NSObject, SPTAppRemoteDelegate, SPTAppRemotePl
             durationMs: Int(track.duration),
             progressMs: playerState.playbackPosition,
             isPlaying: !playerState.isPaused,
-            sampledAt: Date()
+            sampledAt: now
         ))
     }
 }

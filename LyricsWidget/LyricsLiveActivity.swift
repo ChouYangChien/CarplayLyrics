@@ -19,12 +19,12 @@ struct LyricsLiveActivity: Widget {
                     if !isSuperLong(state) {
                         lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: true)
                     }
-                    currentLine(state, centered: true)
+                    currentLine(state, centered: true, compactTransition: true)
                     if !isSuperLong(state) {
                         lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: true)
                     }
                 }
-                .animation(.easeInOut(duration: 0.45), value: state.lineIndex)
+                .animation(.easeInOut(duration: 0.15), value: state.lineIndex)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
             } else {
@@ -35,7 +35,7 @@ struct LyricsLiveActivity: Widget {
                 if !isSuperLong(state) {
                     lyricLine(state.previousLine, size: state.fontSize * 0.68, opacity: 0.65, centered: state.centered)
                 }
-                currentLine(state, centered: state.centered)
+                currentLine(state, centered: state.centered, compactTransition: false)
                 if !isSuperLong(state) {
                     lyricLine(state.nextLine, size: state.fontSize * 0.68, opacity: 0.8, centered: state.centered)
                 }
@@ -115,12 +115,12 @@ struct LyricsLiveActivity: Widget {
     }
 
     @ViewBuilder
-    private func currentLine(_ state: LyricsActivityAttributes.ContentState, centered: Bool) -> some View {
+    private func currentLine(_ state: LyricsActivityAttributes.ContentState, centered: Bool, compactTransition: Bool) -> some View {
         let weight = state.currentLine.reduce(0.0) { $0 + ($1.isASCII ? 0.55 : 1.0) }
         let capacityAt70 = 430.0 / (state.fontSize * 0.7)
         Text(state.currentLine)
             .id("current-\(state.lineIndex)")
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(compactTransition ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             .font(.system(size: state.fontSize, weight: .bold))
             .lineLimit(weight > capacityAt70 * 2 ? 3 : weight > capacityAt70 ? 2 : 1)
             .minimumScaleFactor(0.7)
