@@ -119,3 +119,5 @@ struct LyricsCardView: View {
             .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     }
 }
+
+// Build retrigger after queue cancellation (v101).
