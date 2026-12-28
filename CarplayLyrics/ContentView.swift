@@ -200,58 +200,6 @@ struct ContentView: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    // MARK: Preview — identical layout to the CarPlay Live Activity
-
-    private var previewCard: some View {
-        VStack(spacing: 10) {
-            lyricsPreview
-            Text("預覽：與鎖定畫面即時動態相同排版（CarPlay 依車機尺寸略有差異）")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var lyricsPreview: some View {
-        let centered = viewModel.lyricsCentered
-        let size = viewModel.lyricFontSize
-        return VStack(alignment: centered ? .center : .leading, spacing: 4) {
-            previewLine(viewModel.previousLine, size: size * 0.68, opacity: 0.65)
-            CurrentLyricText(text: viewModel.nowPlaying == nil ? "還沒有歌曲" : viewModel.currentLine, fontSize: size, centered: centered)
-                .id("current-\(viewModel.currentLineIndex ?? -1)")
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            previewLine(viewModel.nextLine, size: size * 0.68, opacity: 0.8)
-        }
-        .animation(.easeInOut(duration: 0.45), value: viewModel.currentLineIndex)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, minHeight: 150, alignment: .center)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(alignment: .bottomTrailing) {
-            Button {
-                Task { await viewModel.forceResync() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.caption2)
-                    .padding(4)
-                    .background(.thinMaterial, in: Circle())
-            }
-            .padding(6)
-        }
-    }
-
-    @ViewBuilder
-    private func previewLine(_ text: String, size: Double, opacity: Double) -> some View {
-        if !text.isEmpty {
-            Text(text)
-                .font(.system(size: size))
-                .foregroundStyle(.primary.opacity(opacity))
-                .lineLimit(2)
-                .minimumScaleFactor(0.4)
-                .multilineTextAlignment(viewModel.lyricsCentered ? .center : .leading)
-                .frame(maxWidth: .infinity, alignment: viewModel.lyricsCentered ? .center : .leading)
-        }
-    }
-
     // MARK: Connect
 
     private var connectCard: some View {
