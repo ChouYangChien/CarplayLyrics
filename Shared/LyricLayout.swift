@@ -92,6 +92,7 @@ struct LyricsCardView: View {
     let fontSize: Double
     let centered: Bool
     let lineIndex: Int
+    var sideLineRatio: Double = 0.9
 
     var body: some View {
         let faded = LyricLayout.isSuperLong(currentLine, fontSize: fontSize)
@@ -111,10 +112,12 @@ struct LyricsCardView: View {
 
     private func sideLine(_ text: String, opacity: Double) -> some View {
         Text(text.isEmpty ? " " : text)
-            .font(.system(size: fontSize * 0.68))
+            .font(.system(size: fontSize * sideLineRatio))
             .foregroundStyle(.primary.opacity(opacity))
             .lineLimit(1)
-            .minimumScaleFactor(0.4)
+            // Floor at 70%: longer side lines truncate instead of
+            // shrinking until unreadable (CarPlay made them tiny).
+            .minimumScaleFactor(0.7)
             .multilineTextAlignment(centered ? .center : .leading)
             .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     }

@@ -19,7 +19,8 @@ struct LyricsLiveActivity: Widget {
                 nextLine: state.nextLine,
                 fontSize: state.fontSize,
                 centered: activityFamily == .small ? true : state.centered,
-                lineIndex: state.lineIndex
+                lineIndex: state.lineIndex,
+                sideLineRatio: state.sideLineRatio
             )
             .overlay(alignment: .bottomTrailing) {
                 if activityFamily != .small {

@@ -122,7 +122,8 @@ struct ContentView: View {
             nextLine: viewModel.nextLine,
             fontSize: viewModel.lyricFontSize,
             centered: viewModel.lyricsCentered,
-            lineIndex: viewModel.currentLineIndex ?? -1
+            lineIndex: viewModel.currentLineIndex ?? -1,
+            sideLineRatio: viewModel.sideLineRatio
         )
         .frame(maxWidth: .infinity, minHeight: 170, alignment: .center)
         .background(Color.black, in: RoundedRectangle(cornerRadius: 24))
@@ -207,6 +208,16 @@ struct ContentView: View {
                     .frame(minWidth: 104)
                 Button("+") { viewModel.lyricFontSize = min(40, viewModel.lyricFontSize + 1) }
                     .buttonStyle(.bordered)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("上下行大小").font(.subheadline)
+                    Spacer()
+                    Text("\(Int((viewModel.sideLineRatio * 100).rounded()))%")
+                        .font(.subheadline).monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $viewModel.sideLineRatio, in: 0.5...1.0, step: 0.05)
             }
             HStack {
 Text("歌詞時間校正").font(.subheadline)

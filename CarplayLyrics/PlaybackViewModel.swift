@@ -29,6 +29,11 @@ final class PlaybackViewModel: ObservableObject {
     @Published var lyricFontSize: Double = UserDefaults.standard.object(forKey: "lyricFontSize") as? Double ?? 28 {
         didSet { UserDefaults.standard.set(lyricFontSize, forKey: "lyricFontSize"); tick() }
     }
+    /// Previous/next line size as a fraction of the current line
+    /// (0.5-1.0 in 0.05 steps, default 0.9).
+    @Published var sideLineRatio: Double = UserDefaults.standard.object(forKey: "sideLineRatio") as? Double ?? 0.9 {
+        didSet { UserDefaults.standard.set(sideLineRatio, forKey: "sideLineRatio"); tick() }
+    }
     @Published var convertToTraditional: Bool = UserDefaults.standard.object(forKey: "convertToTraditional") as? Bool ?? true {
         didSet { UserDefaults.standard.set(convertToTraditional, forKey: "convertToTraditional"); tick() }
     }
@@ -434,7 +439,8 @@ final class PlaybackViewModel: ObservableObject {
             isPlaying: track.isPlaying,
             fontSize: lyricFontSize,
             centered: lyricsCentered,
-            lineIndex: currentLineIndex ?? -1
+            lineIndex: currentLineIndex ?? -1,
+            sideLineRatio: sideLineRatio
         )
         Task { await liveActivity.show(track: track, state: state) }
     }
