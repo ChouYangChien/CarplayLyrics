@@ -137,15 +137,13 @@ struct ContentView: View {
                         .background(.thinMaterial, in: Capsule())
                 }
                 Button {
-                Task { await viewModel.forceResync() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.caption2)
-                    .padding(4)
-                    .background(.thinMaterial, in: Circle())
-            }
+                    Task { await viewModel.forceResync() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption2)
+                        .padding(4)
+                        .background(.thinMaterial, in: Circle())
                 }
-                .padding(6)
             }
             .padding(6)
         }
