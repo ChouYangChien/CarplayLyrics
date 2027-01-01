@@ -24,13 +24,21 @@ struct LyricsLiveActivity: Widget {
             )
             .overlay(alignment: .bottomTrailing) {
                 if activityFamily != .small {
-                    Button(intent: SyncLyricsIntent()) {
+                    HStack(spacing: 6) {
+                        if !state.updatedAtText.isEmpty {
+                            Text(state.updatedAtText)
+                                .font(.caption2).monospacedDigit()
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .background(.thinMaterial, in: Capsule())
+                        }
+                        Button(intent: SyncLyricsIntent()) {
                         Image(systemName: "arrow.clockwise")
                             .font(.caption2)
                             .padding(4)
                             .background(.thinMaterial, in: Circle())
                     }
-                    .buttonStyle(.plain)
+                        .buttonStyle(.plain)
+                    }
                     .padding(6)
                 }
             }

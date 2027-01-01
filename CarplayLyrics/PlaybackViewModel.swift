@@ -34,6 +34,12 @@ final class PlaybackViewModel: ObservableObject {
     @Published var sideLineRatio: Double = UserDefaults.standard.object(forKey: "sideLineRatio") as? Double ?? 0.9 {
         didSet { UserDefaults.standard.set(sideLineRatio, forKey: "sideLineRatio"); tick() }
     }
+    /// Show the update send time (with milliseconds) on the card.
+    @Published var showUpdateTime: Bool = UserDefaults.standard.object(forKey: "showUpdateTime") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showUpdateTime, forKey: "showUpdateTime"); lastContentSignature = ""; tick() }
+    }
+    @Published private(set) var lastUpdateTimeText = ""
+    private var lastContentSignature = ""
     @Published var convertToTraditional: Bool = UserDefaults.standard.object(forKey: "convertToTraditional") as? Bool ?? true {
         didSet { UserDefaults.standard.set(convertToTraditional, forKey: "convertToTraditional"); tick() }
     }
@@ -399,6 +405,19 @@ final class PlaybackViewModel: ObservableObject {
         }
     }
 
+    /// Timestamp only when the visible content actually changes, so
+    /// the 0.2s tick does not turn into identical-content updates.
+    private func stampedTimeText() -> String {
+        let signature = "\(previousLine)|\(currentLine)|\(nextLine)|\(lyricFontSize)|\(sideLineRatio)|\(lyricsCentered)"
+        if signature != lastContentSignature {
+            lastContentSignature = signature
+            let f = DateFormatter()
+            f.dateFormat = "HH:mm:ss.SSS"
+            lastUpdateTimeText = f.string(from: Date())
+        }
+        return lastUpdateTimeText
+    }
+
     // MARK: Local clock → current line → Live Activity
 
     private func tick() {
@@ -440,7 +459,8 @@ final class PlaybackViewModel: ObservableObject {
             fontSize: lyricFontSize,
             centered: lyricsCentered,
             lineIndex: currentLineIndex ?? -1,
-            sideLineRatio: sideLineRatio
+            sideLineRatio: sideLineRatio,
+            updatedAtText: showUpdateTime ? stampedTimeText() : ""
         )
         Task { await liveActivity.show(track: track, state: state) }
     }

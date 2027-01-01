@@ -20,16 +20,18 @@ struct LyricsActivityAttributes: ActivityAttributes {
         /// Previous/next line size as a fraction of the current line
         /// (0.5-1.0, user setting, default 0.9).
         var sideLineRatio: Double
+        /// Send time of this update (HH:mm:ss.SSS), empty when hidden.
+        var updatedAtText: String
 
         enum CodingKeys: String, CodingKey {
             case previousLine2, previousLine, currentLine, nextLine, nextLine2
-            case isPlaying, fontSize, centered, lineIndex, sideLineRatio
+            case isPlaying, fontSize, centered, lineIndex, sideLineRatio, updatedAtText
         }
 
         init(previousLine2: String, previousLine: String, currentLine: String,
              nextLine: String, nextLine2: String, isPlaying: Bool,
              fontSize: Double, centered: Bool, lineIndex: Int,
-             sideLineRatio: Double = 0.9) {
+             sideLineRatio: Double = 0.9, updatedAtText: String = "") {
             self.previousLine2 = previousLine2
             self.previousLine = previousLine
             self.currentLine = currentLine
@@ -40,6 +42,7 @@ struct LyricsActivityAttributes: ActivityAttributes {
             self.centered = centered
             self.lineIndex = lineIndex
             self.sideLineRatio = sideLineRatio
+            self.updatedAtText = updatedAtText
         }
 
         init(from decoder: Decoder) throws {
@@ -55,6 +58,7 @@ struct LyricsActivityAttributes: ActivityAttributes {
             lineIndex = try c.decode(Int.self, forKey: .lineIndex)
             // Activities created by older builds have no ratio stored.
             sideLineRatio = try c.decodeIfPresent(Double.self, forKey: .sideLineRatio) ?? 0.9
+            updatedAtText = try c.decodeIfPresent(String.self, forKey: .updatedAtText) ?? ""
         }
     }
 

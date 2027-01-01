@@ -129,13 +129,23 @@ struct ContentView: View {
         .background(Color.black, in: RoundedRectangle(cornerRadius: 24))
         .foregroundStyle(.white)
         .overlay(alignment: .bottomTrailing) {
-            Button {
+            HStack(spacing: 6) {
+                if viewModel.showUpdateTime, !viewModel.lastUpdateTimeText.isEmpty {
+                    Text(viewModel.lastUpdateTimeText)
+                        .font(.caption2).monospacedDigit()
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(.thinMaterial, in: Capsule())
+                }
+                Button {
                 Task { await viewModel.forceResync() }
             } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(.caption2)
                     .padding(4)
                     .background(.thinMaterial, in: Circle())
+            }
+                }
+                .padding(6)
             }
             .padding(6)
         }
@@ -209,16 +219,18 @@ struct ContentView: View {
                 Button("+") { viewModel.lyricFontSize = min(40, viewModel.lyricFontSize + 1) }
                     .buttonStyle(.bordered)
             }
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("上下行大小").font(.subheadline)
-                    Spacer()
-                    Text("\(Int((viewModel.sideLineRatio * 100).rounded()))%")
-                        .font(.subheadline).monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-                Slider(value: $viewModel.sideLineRatio, in: 0.5...1.0, step: 0.05)
+            HStack {
+                Text("上下行大小").font(.subheadline)
+                Spacer()
+                Button("−") { viewModel.sideLineRatio = max(0.5, viewModel.sideLineRatio - 0.05) }
+                    .buttonStyle(.bordered)
+                Text("\(Int((viewModel.sideLineRatio * 100).rounded()))%")
+                    .font(.subheadline).monospacedDigit()
+                    .frame(minWidth: 104)
+                Button("+") { viewModel.sideLineRatio = min(1.0, viewModel.sideLineRatio + 0.05) }
+                    .buttonStyle(.bordered)
             }
+            Toggle("顯示更新時間", isOn: $viewModel.showUpdateTime)
             HStack {
 Text("歌詞時間校正").font(.subheadline)
                 Spacer()
