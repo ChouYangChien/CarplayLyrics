@@ -137,15 +137,20 @@ final class PlaybackViewModel: ObservableObject {
         )
     }
 
-    func setLiveActivityEnabled(_ enabled: Bool) async {
-        if enabled { syncStopped = false } else { syncStopped = true }
+    /// Manual close in the app only ends the card; Spotify stays
+    /// connected so reopening is instant. fullStop (Shortcuts
+    /// "停止同步歌詞") also stops keep-alives, polling and the
+    /// Spotify connection, the power equivalent of swipe-closing.
+    func setLiveActivityEnabled(_ enabled: Bool, fullStop: Bool = false) async {
+        if enabled {
+            syncStopped = false
+        } else if fullStop {
+            syncStopped = true
+        }
         await liveActivity.setUserEnabled(enabled)
         if enabled {
             tick()
-        } else {
-            // Manually closing the Live Activity also stops all
-            // keep-alives and polling so the app goes idle in the
-            // background (iOS does not let an app quit itself).
+        } else if fullStop {
             keepAlive.stop()
             bluetoothKeepAlive.stop()
             locationKeepAlive.stop()
@@ -185,7 +190,7 @@ final class PlaybackViewModel: ObservableObject {
     /// itself, but this is the power-equivalent of swipe-closing it.
     func stopFromShortcut() async {
         syncStopped = true
-        await setLiveActivityEnabled(false)
+        await setLiveActivityEnabled(false, fullStop: true)
     }
 
     func handleRemoteURL(_ url: URL) {
@@ -424,12 +429,9 @@ final class PlaybackViewModel: ObservableObject {
         tickCount += 1
         updateKeepAlivePower()
         if tickCount % 25 == 0 {
-            let time = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
-            // 播放／暫停狀態已顯示在上方連接列，診斷區不重複顯示；
-            // 連接錯誤、歌詞載入等其他訊息仍保留。
-            let detail = (statusMessage == "播放中" || statusMessage == "已暫停")
-                ? "" : "\(statusMessage)\n"
-            diagnostics = "\(detail)背景狀態：鎖定保持\(keepAliveEnabled ? "開啟" : "關閉")・藍牙\(bluetoothKeepAliveEnabled ? "開啟" : "關閉")・定位\(locationKeepAliveEnabled ? "開啟" : "關閉")\n最後更新 \(time)"
+            // Only abnormal messages; normal playback shows nothing.
+            diagnostics = (statusMessage == "播放中" || statusMessage == "已暫停")
+                ? "" : statusMessage
         }
         guard let track = nowPlaying else { return }
         let position = positionSeconds + lyricOffset

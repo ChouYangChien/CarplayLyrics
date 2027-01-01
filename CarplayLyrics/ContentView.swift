@@ -192,7 +192,7 @@ struct ContentView: View {
             if viewModel.isDemoMode {
                 Button("停止示範") { Task { await viewModel.stopDemo() } }
             } else {
-                Button("先用示範模式測試即時動態") { viewModel.startDemo() }
+                Button("先試用示範模式") { viewModel.startDemo() }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -203,55 +203,59 @@ struct ContentView: View {
     // MARK: Settings
 
     private var settingsCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
             Text("功能設定").font(.headline)
-            HStack {
-                Text("字體大小").font(.subheadline)
-                Spacer()
-                Button("−") { viewModel.lyricFontSize = max(18, viewModel.lyricFontSize - 1) }
-                    .buttonStyle(.bordered)
-                Text("\(Int(viewModel.lyricFontSize)) pt")
-                    .font(.subheadline).monospacedDigit()
-                    .frame(minWidth: 104)
-                Button("+") { viewModel.lyricFontSize = min(40, viewModel.lyricFontSize + 1) }
-                    .buttonStyle(.bordered)
-            }
-            HStack {
-                Text("上下行大小").font(.subheadline)
-                Spacer()
-                Button("−") { viewModel.sideLineRatio = max(0.5, viewModel.sideLineRatio - 0.05) }
-                    .buttonStyle(.bordered)
-                Text("\(Int((viewModel.sideLineRatio * 100).rounded()))%")
-                    .font(.subheadline).monospacedDigit()
-                    .frame(minWidth: 104)
-                Button("+") { viewModel.sideLineRatio = min(1.0, viewModel.sideLineRatio + 0.05) }
-                    .buttonStyle(.bordered)
-            }
-            HStack {
-Text("歌詞時間校正").font(.subheadline)
-                Spacer()
-                Button("−") { viewModel.lyricOffset = max(-5, viewModel.lyricOffset - 0.5) }
-                    .buttonStyle(.bordered)
-                Text(viewModel.lyricOffset > 0.05 ? String(format: "提早 %.1f 秒", viewModel.lyricOffset) : viewModel.lyricOffset < -0.05 ? String(format: "延後 %.1f 秒", -viewModel.lyricOffset) : "0.0 秒")
-                    .font(.subheadline).monospacedDigit()
-                    .frame(minWidth: 104)
-                Button("+") { viewModel.lyricOffset = min(5, viewModel.lyricOffset + 0.5) }
-                    .buttonStyle(.bordered)
-            }
-            Toggle("顯示更新時間", isOn: $viewModel.showUpdateTime)
-            Toggle("簡體歌詞轉繁體", isOn: $viewModel.convertToTraditional)
-            Toggle("鎖定時保持歌詞更新", isOn: $viewModel.keepAliveEnabled)
-            Toggle("藍牙背景保持運作", isOn: $viewModel.bluetoothKeepAliveEnabled)
-            Toggle("定位背景保持運作", isOn: $viewModel.locationKeepAliveEnabled)
+                .padding(.bottom, 8)
+            stepperRow("字體大小", value: "\(Int(viewModel.lyricFontSize)) pt",
+                       minus: { viewModel.lyricFontSize = max(18, viewModel.lyricFontSize - 1) },
+                       plus: { viewModel.lyricFontSize = min(40, viewModel.lyricFontSize + 1) })
+            stepperRow("上下行大小", value: "\(Int((viewModel.sideLineRatio * 100).rounded()))%",
+                       minus: { viewModel.sideLineRatio = max(0.5, viewModel.sideLineRatio - 0.05) },
+                       plus: { viewModel.sideLineRatio = min(1.0, viewModel.sideLineRatio + 0.05) })
+            stepperRow("歌詞時間校正",
+                       value: viewModel.lyricOffset > 0.05 ? String(format: "提早 %.1f 秒", viewModel.lyricOffset) : viewModel.lyricOffset < -0.05 ? String(format: "延後 %.1f 秒", -viewModel.lyricOffset) : "0.0 秒",
+                       minus: { viewModel.lyricOffset = max(-5, viewModel.lyricOffset - 0.5) },
+                       plus: { viewModel.lyricOffset = min(5, viewModel.lyricOffset + 0.5) })
+            toggleRow("顯示更新時間", isOn: $viewModel.showUpdateTime)
+            toggleRow("簡體歌詞轉繁體", isOn: $viewModel.convertToTraditional)
+            toggleRow("鎖定時保持歌詞更新", isOn: $viewModel.keepAliveEnabled)
+            toggleRow("保持螢幕常亮", isOn: $viewModel.keepScreenAwake)
+            toggleRow("藍牙背景保持運作", isOn: $viewModel.bluetoothKeepAliveEnabled)
+            toggleRow("定位背景保持運作", isOn: $viewModel.locationKeepAliveEnabled)
             Text("定位只用來保持背景運作，不記錄、不上傳你的位置；預設關閉，不開也能用，只是鎖定時歌詞可能較不穩定。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Toggle("保持螢幕常亮", isOn: $viewModel.keepScreenAwake)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    /// Uniform settings rows: same title size as toggles, small
+    /// +/- buttons about title height, equal minimum row height.
+    private func stepperRow(_ title: String, value: String,
+                            minus: @escaping () -> Void,
+                            plus: @escaping () -> Void) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Button("−", action: minus)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            Text(value)
+                .monospacedDigit()
+                .frame(minWidth: 104)
+            Button("+", action: plus)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+        }
+        .frame(minHeight: 44)
+    }
+
+    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(title, isOn: isOn)
+            .frame(minHeight: 44)
     }
 }
 // cleanup
