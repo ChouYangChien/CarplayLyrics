@@ -133,8 +133,7 @@ struct ContentView: View {
                 if viewModel.showUpdateTime, !viewModel.lastUpdateTimeText.isEmpty {
                     Text(viewModel.lastUpdateTimeText)
                         .font(.caption2).monospacedDigit()
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(.thinMaterial, in: Capsule())
+                        .foregroundStyle(.secondary)
                 }
                 Button {
                     Task { await viewModel.forceResync() }
@@ -228,7 +227,6 @@ struct ContentView: View {
                 Button("+") { viewModel.sideLineRatio = min(1.0, viewModel.sideLineRatio + 0.05) }
                     .buttonStyle(.bordered)
             }
-            Toggle("顯示更新時間", isOn: $viewModel.showUpdateTime)
             HStack {
 Text("歌詞時間校正").font(.subheadline)
                 Spacer()
@@ -240,6 +238,7 @@ Text("歌詞時間校正").font(.subheadline)
                 Button("+") { viewModel.lyricOffset = min(5, viewModel.lyricOffset + 0.5) }
                     .buttonStyle(.bordered)
             }
+            Toggle("顯示更新時間", isOn: $viewModel.showUpdateTime)
             Toggle("簡體歌詞轉繁體", isOn: $viewModel.convertToTraditional)
             Toggle("鎖定時保持歌詞更新", isOn: $viewModel.keepAliveEnabled)
             Toggle("藍牙背景保持運作", isOn: $viewModel.bluetoothKeepAliveEnabled)

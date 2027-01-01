@@ -28,8 +28,7 @@ struct LyricsLiveActivity: Widget {
                         if !state.updatedAtText.isEmpty {
                             Text(state.updatedAtText)
                                 .font(.caption2).monospacedDigit()
-                                .padding(.horizontal, 8).padding(.vertical, 4)
-                                .background(.thinMaterial, in: Capsule())
+                                .foregroundStyle(.secondary)
                         }
                         Button(intent: SyncLyricsIntent()) {
                         Image(systemName: "arrow.clockwise")
