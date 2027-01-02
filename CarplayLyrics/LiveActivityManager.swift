@@ -22,23 +22,7 @@ final class LiveActivityManager {
     private var endingOurselves = false
     private var updateInFlight = false
     private var pendingState: LyricsActivityAttributes.ContentState?
-    private let minUpdateInterval: TimeInterval = 0.4
-    private(set) var lastSentLineIndex: Int?
-    private(set) var updateCount = 0
-    private(set) var lastUpdateDurationMs: Int?
-    private(set) var lastUpdateAt: Date?
     var isActive: Bool { activity?.activityState == .active }
-    var systemLineIndex: Int? { activity?.content.state.lineIndex }
-    var activityStateLabel: String {
-        guard let state = activity?.activityState else { return "未建立" }
-        switch state {
-        case .active: return "active"
-        case .stale: return "stale"
-        case .ended: return "ended"
-        case .dismissed: return "dismissed"
-        @unknown default: return "unknown"
-        }
-    }
 
     var isSupported: Bool {
         ActivityAuthorizationInfo().areActivitiesEnabled
@@ -96,10 +80,6 @@ final class LiveActivityManager {
                 )
                 lastTrackID = track.trackID
                 lastState = state
-                lastSentLineIndex = state.lineIndex
-                updateCount += 1
-                lastUpdateDurationMs = nil
-                lastUpdateAt = Date()
                 observeState()
                 onStateChange?(true)
             } catch {
@@ -113,12 +93,12 @@ final class LiveActivityManager {
         // re-requesting on track change kills updates while locked.
         // Only push an update when something visible actually changed.
         guard state != lastState || forceNextUpdate else { return }
-        let forced = forceNextUpdate
         forceNextUpdate = false
 
         // Serialize + coalesce: one update in flight at a time; newer
-        // states arriving meanwhile replace the pending one so we do
-        // not double-send or stall behind stale updates.
+        // states arriving meanwhile replace the pending one. After
+        // sending, verify the system actually holds this state and
+        // resend if it was dropped/queued, instead of assuming success.
         if updateInFlight {
             pendingState = state
             return
@@ -126,34 +106,20 @@ final class LiveActivityManager {
         updateInFlight = true
         defer { updateInFlight = false }
         var toSend: LyricsActivityAttributes.ContentState? = state
-        var bypassThrottle = forced
         while let current = toSend {
             pendingState = nil
-            if !bypassThrottle, let lastAt = lastUpdateAt {
-                let elapsed = Date().timeIntervalSince(lastAt)
-                if elapsed < minUpdateInterval {
-                    let waitNs = UInt64((minUpdateInterval - elapsed) * 1_000_000_000)
-                    try? await Task.sleep(nanoseconds: waitNs)
-                    // If a newer state arrived while waiting, send only the newest.
-                    if let newer = pendingState {
-                        toSend = newer
-                        bypassThrottle = false
-                        continue
-                    }
-                }
-            }
-            bypassThrottle = false
-            guard let active = activity else { break }
-            let startedAt = Date()
-            await active.update(
+            await activity?.update(
                 ActivityContent(state: current, staleDate: Date().addingTimeInterval(300), relevanceScore: 100)
             )
-            let finishedAt = Date()
-            lastUpdateDurationMs = Int(finishedAt.timeIntervalSince(startedAt) * 1000)
-            lastUpdateAt = finishedAt
             lastState = current
-            lastSentLineIndex = current.lineIndex
-            updateCount += 1
+            if pendingState == nil, activity?.content.state != current {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                if pendingState == nil, activity?.content.state != current {
+                    await activity?.update(
+                        ActivityContent(state: current, staleDate: Date().addingTimeInterval(300), relevanceScore: 100)
+                    )
+                }
+            }
             toSend = pendingState
         }
     }
@@ -202,7 +168,11 @@ final class LiveActivityManager {
                 if state == .dismissed || state == .ended {
                     self.activity = nil
                     self.lastState = nil
-                    if !self.endingOurselves {
+                    // Manual close sets userEnabled=false before
+                    // ending, so a late ended event after that is
+                    // ours, not a swipe-dismiss. Only a dismiss
+                    // while still enabled counts as user swipe.
+                    if !self.endingOurselves, self.userEnabled {
                         self.userEnabled = false
                         self.onUserDismiss?()
                     }

@@ -149,6 +149,7 @@ final class PlaybackViewModel: ObservableObject {
         }
         await liveActivity.setUserEnabled(enabled)
         if enabled {
+            if pollTask == nil { start() }
             tick()
         } else if fullStop {
             keepAlive.stop()
